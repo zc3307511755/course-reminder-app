@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">课程表提醒</string>
+    <string name="title_activity_main">课程表提醒</string>
+    <string name="package_name">com.student.coursereminder</string>
+    <string name="custom_url_scheme">com.student.coursereminder</string>
+</resources>

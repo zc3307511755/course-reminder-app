@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>课程表提醒</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部标题栏 -->
+    <header class="app-header">
+      <div>
+        <h1 class="app-title">课程表提醒</h1>
+        <p id="header-date" class="app-subtitle">正在读取日期...</p>
+      </div>
+      <button id="btn-open-add" class="btn-primary-sm" type="button">+ 添加课程</button>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="app-main">
+      <!-- 页面 1：今日课表（首页） -->
+      <section id="view-today" class="tab-view active" aria-label="今日课表">
+        <div id="next-course-banner" class="hero-banner">
+          <div class="hero-badge" id="hero-badge">最近提醒</div>
+          <div class="hero-title" id="hero-title">正在计算今日课程...</div>
+          <div class="hero-desc" id="hero-desc">请稍候</div>
+        </div>
+
+        <div id="permission-alert" class="alert-card hidden">
+          <div class="alert-text">
+            <strong>提醒权限未完整开启</strong>
+            <span id="permission-alert-msg">请完善通知、精确闹钟与悬浮窗权限，以确保准时弹出提醒。</span>
+          </div>
+          <button id="btn-go-settings" class="btn-outline-sm" type="button">权限引导</button>
+        </div>
+
+        <div class="section-head">
+          <h2>今日课程安排</h2>
+          <span id="today-count" class="count-pill">0 节</span>
+        </div>
+
+        <div id="today-course-list" class="course-list"></div>
+      </section>
+
+      <!-- 页面 2：全部课程（按星期管理 + 图片导入） -->
+      <section id="view-all" class="tab-view" aria-label="全部课程">
+        <div class="section-head">
+          <div>
+            <h2>全部课程（周一至周日）</h2>
+            <span id="all-count" class="count-pill">0 门</span>
+          </div>
+          <button id="btn-import-image" class="btn-outline-sm" type="button">📷 图片导入</button>
+        </div>
+        <div id="all-course-list" class="all-course-groups"></div>
+      </section>
+
+      <!-- 页面 3：提醒设置 -->
+      <section id="view-settings" class="tab-view" aria-label="提醒设置">
+        <!-- 提醒方式与提前时间 -->
+        <div class="card settings-card">
+          <h2 class="card-title">提醒偏好与通知样式</h2>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">开启上课提醒</div>
+              <div class="setting-hint">关闭后将取消所有已安排的本地提醒</div>
+            </div>
+            <label class="switch">
+              <input id="setting-enabled" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label" for="setting-style">通知弹出样式</label>
+            <p class="setting-hint">亮屏使用手机时可用顶部灵动岛胶囊（手动关闭）；锁屏时自动用系统锁屏通知兜底</p>
+            <select id="setting-style" class="form-control">
+              <option value="island">灵动岛悬浮胶囊 + 锁屏通知（推荐）</option>
+              <option value="standard">仅标准系统通知</option>
+            </select>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label" for="setting-lead-minutes">提前提醒时间</label>
+            <p class="setting-hint">修改后会自动重新计算未来 7 天的通知时间</p>
+            <select id="setting-lead-minutes" class="form-control">
+              <option value="60">提前 1 小时（默认）</option>
+              <option value="30">提前 30 分钟</option>
+              <option value="120">提前 2 小时</option>
+              <option value="5">提前 5 分钟（真机测试用）</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 学期周次与作息时间设置 -->
+        <div class="card settings-card">
+          <h2 class="card-title">学期周次与作息时间</h2>
+
+          <div class="setting-block no-top-pad">
+            <label class="setting-label" for="setting-semester-start">第 1 周周一日期（学期开始日期）</label>
+            <p id="semester-week-hint" class="setting-hint">用于自动计算当前是第几周，过滤本周无需上课的课程</p>
+            <input id="setting-semester-start" class="form-control" type="date" />
+          </div>
+
+          <div class="setting-block">
+            <div class="card-head-row">
+              <div>
+                <div class="setting-label">学校作息节次时间表（1-12 节）</div>
+                <div class="setting-hint">图片导入识别到“第 1-2 节”时将按此表换算成具体时间</div>
+              </div>
+              <button id="btn-toggle-periods" class="btn-link" type="button">展开编辑</button>
+            </div>
+            <div id="period-editor" class="period-editor hidden"></div>
+          </div>
+        </div>
+
+        <!-- 安卓权限与测试 -->
+        <div class="card settings-card">
+          <div class="card-head-row">
+            <h2 class="card-title">安卓权限检查与测试</h2>
+            <button id="btn-open-guide" class="btn-link" type="button">打开引导</button>
+          </div>
+
+          <div class="perm-item">
+            <div>
+              <div class="setting-label">1. 发送通知权限</div>
+              <div id="perm-notify-status" class="perm-status">检测中...</div>
+            </div>
+            <button id="btn-req-notify" class="btn-outline-sm" type="button">授权</button>
+          </div>
+
+          <div class="perm-item">
+            <div>
+              <div class="setting-label">2. 精确闹钟权限（Android 12+）</div>
+              <div id="perm-exact-status" class="perm-status">检测中...</div>
+            </div>
+            <button id="btn-req-exact" class="btn-outline-sm" type="button">去开启</button>
+          </div>
+
+          <div class="perm-item">
+            <div>
+              <div class="setting-label">3. 悬浮窗权限（灵动岛胶囊必需）</div>
+              <div id="perm-overlay-status" class="perm-status">检测中...</div>
+            </div>
+            <button id="btn-req-overlay" class="btn-outline-sm" type="button">去开启</button>
+          </div>
+
+          <div class="perm-item">
+            <div>
+              <div class="setting-label">4. 锁屏通知与悬浮通知</div>
+              <div class="perm-status">国产手机请在系统通知页开启“锁屏通知/悬浮通知”</div>
+            </div>
+            <button id="btn-open-sys-notify" class="btn-outline-sm" type="button">去设置</button>
+          </div>
+
+          <div class="perm-item">
+            <div>
+              <div class="setting-label">5. 电池后台无限制</div>
+              <div id="perm-battery-status" class="perm-status">检测中...</div>
+            </div>
+            <button id="btn-req-battery" class="btn-outline-sm" type="button">去开启</button>
+          </div>
+
+          <div class="perm-item">
+            <div>
+              <div class="setting-label">6. 已安排提醒数量</div>
+              <div id="pending-notify-status" class="perm-status">0 条待触发</div>
+            </div>
+            <button id="btn-resync-notify" class="btn-outline-sm" type="button">立即刷新</button>
+          </div>
+
+          <div class="test-btn-group">
+            <button id="btn-preview-island" class="btn-outline-full" type="button">
+              立即预览灵动岛胶囊
+            </button>
+            <button id="btn-test-notify" class="btn-primary-full" type="button">
+              发送 5 秒后测试提醒（可回桌面或锁屏测试）
+            </button>
+          </div>
+          <p id="app-version-label" class="battery-tip">当前版本：v2.0</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部导航栏 -->
+    <nav class="bottom-nav" aria-label="主导航">
+      <button class="nav-btn active" data-tab="view-today" type="button">今日课表</button>
+      <button class="nav-btn" data-tab="view-all" type="button">全部课程</button>
+      <button class="nav-btn" data-tab="view-settings" type="button">提醒设置</button>
+    </nav>
+  </div>
+
+  <!-- 添加 / 编辑课程弹窗 -->
+  <div id="course-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel modal-scroll">
+      <div class="modal-header">
+        <h3 id="modal-title">添加课程</h3>
+        <button id="btn-close-modal" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <form id="course-form" class="modal-form">
+        <input type="hidden" id="course-id" />
+
+        <div class="form-group">
+          <label for="course-name">课程名称</label>
+          <input id="course-name" class="form-control" type="text" placeholder="例如：高等数学" required maxlength="40" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="course-day">星期几</label>
+            <select id="course-day" class="form-control" required>
+              <option value="1">星期一</option>
+              <option value="2">星期二</option>
+              <option value="3">星期三</option>
+              <option value="4">星期四</option>
+              <option value="5">星期五</option>
+              <option value="6">星期六</option>
+              <option value="7">星期日</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="course-room">上课教室</label>
+            <input id="course-room" class="form-control" type="text" placeholder="例如：教学楼 A302" required maxlength="40" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="course-start">开始时间</label>
+            <input id="course-start" class="form-control" type="time" required />
+          </div>
+          <div class="form-group">
+            <label for="course-end">结束时间</label>
+            <input id="course-end" class="form-control" type="time" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="course-teacher">任课教师（选填）</label>
+          <input id="course-teacher" class="form-control" type="text" placeholder="例如：张老师" maxlength="30" />
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="course-start-week">起始周</label>
+            <input id="course-start-week" class="form-control" type="number" min="1" max="30" value="1" required />
+          </div>
+          <div class="form-group">
+            <label for="course-end-week">结束周</label>
+            <input id="course-end-week" class="form-control" type="number" min="1" max="30" value="20" required />
+          </div>
+          <div class="form-group">
+            <label for="course-week-type">单双周</label>
+            <select id="course-week-type" class="form-control">
+              <option value="all">全部周</option>
+              <option value="odd">仅单周</option>
+              <option value="even">仅双周</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="form-error" class="form-error hidden"></p>
+
+        <div class="modal-actions">
+          <button id="btn-cancel-modal" class="btn-secondary" type="button">取消</button>
+          <button class="btn-primary" type="submit">保存课程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 图片导入离线 OCR 预览确认弹窗 -->
+  <div id="import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-panel import-panel">
+      <div class="modal-header">
+        <h3 id="import-modal-title">图片识别结果预览</h3>
+        <button id="btn-close-import" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <p id="import-summary" class="guide-intro"></p>
+      <details class="raw-ocr-box">
+        <summary>查看识别到的原始文字（供核对）</summary>
+        <pre id="import-raw-text"></pre>
+      </details>
+      <div id="import-preview-list" class="import-list"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-import" class="btn-secondary" type="button">取消</button>
+        <button id="btn-confirm-import" class="btn-primary" type="button">导入选中课程</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首次启动 / 缺少关键权限时的 5 步权限引导弹窗 -->
+  <div id="permission-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="perm-modal-title">
+    <div class="modal-panel guide-panel">
+      <div class="modal-header">
+        <h3 id="perm-modal-title">开启上课提醒权限</h3>
+        <button id="btn-close-perm-modal" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <p class="guide-intro">
+        为了确保在<strong>使用其他应用（灵动岛胶囊）或锁屏</strong>时都能准时收到提醒，请依次开启以下权限：
+      </p>
+
+      <div class="guide-list">
+        <div class="guide-step">
+          <div class="guide-step-info">
+            <div class="guide-step-title">1. 允许发送通知</div>
+            <div id="guide-notify-status" class="perm-status">待授权</div>
+          </div>
+          <button id="guide-btn-notify" class="btn-outline-sm" type="button">去授权</button>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-info">
+            <div class="guide-step-title">2. 允许精确闹钟</div>
+            <div id="guide-exact-status" class="perm-status">待开启（准时触发必需）</div>
+          </div>
+          <button id="guide-btn-exact" class="btn-outline-sm" type="button">去开启</button>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-info">
+            <div class="guide-step-title">3. 悬浮窗权限（灵动岛必需）</div>
+            <div id="guide-overlay-status" class="perm-status">待开启（显示在其他应用上层）</div>
+          </div>
+          <button id="guide-btn-overlay" class="btn-outline-sm" type="button">去开启</button>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-info">
+            <div class="guide-step-title">4. 锁屏通知与悬浮通知</div>
+            <div class="perm-status">系统通知页打开「锁屏通知」「悬浮/横幅通知」</div>
+          </div>
+          <button id="guide-btn-sys-notify" class="btn-outline-sm" type="button">去系统设置</button>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-info">
+            <div class="guide-step-title">5. 忽略电池优化（防杀后台）</div>
+            <div id="guide-battery-status" class="perm-status">建议开启</div>
+          </div>
+          <button id="guide-btn-battery" class="btn-outline-sm" type="button">去开启</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-dismiss-guide" class="btn-secondary" type="button">稍后再说</button>
+        <button id="btn-finish-guide" class="btn-primary" type="button">我已设置完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/schedule.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

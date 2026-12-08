@@ -1,0 +1,10 @@
+{
+  "appId": "com.student.coursereminder",
+  "appName": "课程表提醒",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#2563EB"
+    }
+  }
+}
