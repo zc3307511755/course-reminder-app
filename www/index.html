@@ -46,19 +46,37 @@
         <div id="today-course-list" class="course-list"></div>
       </section>
 
-      <!-- 页面 2：全部课程（按星期管理 + 图片导入） -->
-      <section id="view-all" class="tab-view" aria-label="全部课程">
-        <div class="section-head">
-          <div>
-            <h2>全部课程（周一至周日）</h2>
+      <!-- 页面 2：周课表网格 / 列表视图 + 导入中心 -->
+      <section id="view-all" class="tab-view" aria-label="周课表">
+        <div class="week-toolbar">
+          <div class="week-nav">
+            <button id="btn-prev-week" class="btn-icon-sm" type="button" aria-label="上一周">‹</button>
+            <button id="btn-current-week" class="week-title-btn" type="button">第 1 周</button>
+            <button id="btn-next-week" class="btn-icon-sm" type="button" aria-label="下一周">›</button>
+          </div>
+          <div class="week-actions">
+            <button id="btn-toggle-view-mode" class="btn-chip" type="button">列表</button>
+            <button id="btn-open-import-hub" class="btn-outline-sm" type="button">📥 导入课表</button>
+          </div>
+        </div>
+
+        <!-- 精修版彩色二维周课表网格 -->
+        <div id="week-grid-wrapper" class="week-grid-wrapper">
+          <div id="week-grid-board" class="week-grid-board"></div>
+          <p class="grid-tip">左右滑动切换周次 · 点击空格直接在该节次加课 · 点击课程查看详情</p>
+        </div>
+
+        <!-- 传统列表视图 -->
+        <div id="all-list-wrapper" class="hidden">
+          <div class="section-head">
+            <h2>全部课程清单</h2>
             <span id="all-count" class="count-pill">0 门</span>
           </div>
-          <button id="btn-import-image" class="btn-outline-sm" type="button">📷 图片导入</button>
+          <div id="all-course-list" class="all-course-groups"></div>
         </div>
-        <div id="all-course-list" class="all-course-groups"></div>
       </section>
 
-      <!-- 页面 3：提醒设置 -->
+      <!-- 页面 3：设置 -->
       <section id="view-settings" class="tab-view" aria-label="提醒设置">
         <!-- 提醒方式与提前时间 -->
         <div class="card settings-card">
@@ -77,44 +95,182 @@
 
           <div class="setting-block">
             <label class="setting-label" for="setting-style">通知弹出样式</label>
-            <p class="setting-hint">亮屏使用手机时可用顶部灵动岛胶囊（手动关闭）；锁屏时自动用系统锁屏通知兜底</p>
+            <p class="setting-hint">亮屏使用手机时可用顶部灵动岛实时倒计时胶囊；锁屏时自动用系统通知兜底</p>
             <select id="setting-style" class="form-control">
               <option value="island">灵动岛悬浮胶囊 + 锁屏通知（推荐）</option>
               <option value="standard">仅标准系统通知</option>
             </select>
           </div>
 
-          <div class="setting-block">
-            <label class="setting-label" for="setting-lead-minutes">提前提醒时间</label>
-            <p class="setting-hint">修改后会自动重新计算未来 7 天的通知时间</p>
-            <select id="setting-lead-minutes" class="form-control">
-              <option value="60">提前 1 小时（默认）</option>
-              <option value="30">提前 30 分钟</option>
-              <option value="120">提前 2 小时</option>
-              <option value="5">提前 5 分钟（真机测试用）</option>
-            </select>
+          <div class="form-row-2 setting-block">
+            <div>
+              <label class="setting-label" for="setting-lead-minutes">提前提醒时间</label>
+              <select id="setting-lead-minutes" class="form-control">
+                <option value="60">提前 1 小时（默认）</option>
+                <option value="30">提前 30 分钟</option>
+                <option value="120">提前 2 小时</option>
+                <option value="5">提前 5 分钟（测试用）</option>
+              </select>
+            </div>
+            <div>
+              <label class="setting-label" for="setting-dismiss-after">开课后自动撤回</label>
+              <select id="setting-dismiss-after" class="form-control">
+                <option value="15">15 分钟后（默认）</option>
+                <option value="5">5 分钟后</option>
+                <option value="30">30 分钟后</option>
+                <option value="0">不自动撤回</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <!-- 学期周次与作息时间设置 -->
+        <!-- 学期、调休与作息时间 -->
         <div class="card settings-card">
-          <h2 class="card-title">学期周次与作息时间</h2>
+          <h2 class="card-title">学期、调休与学校作息表</h2>
 
           <div class="setting-block no-top-pad">
             <label class="setting-label" for="setting-semester-start">第 1 周周一日期（学期开始日期）</label>
-            <p id="semester-week-hint" class="setting-hint">用于自动计算当前是第几周，过滤本周无需上课的课程</p>
+            <p id="semester-week-hint" class="setting-hint">用于自动计算当前是第几周</p>
             <input id="setting-semester-start" class="form-control" type="date" />
           </div>
 
           <div class="setting-block">
             <div class="card-head-row">
               <div>
-                <div class="setting-label">学校作息节次时间表（1-12 节）</div>
-                <div class="setting-hint">图片导入识别到“第 1-2 节”时将按此表换算成具体时间</div>
+                <div class="setting-label">节假日与调休安排</div>
+                <div class="setting-hint">支持设置某天放假停课，或调休补星期几的课</div>
+              </div>
+              <button id="btn-toggle-adjust" class="btn-link" type="button">展开设置</button>
+            </div>
+            <div id="adjust-panel" class="adjust-panel hidden">
+              <div class="adjust-form">
+                <input id="adjust-date" class="form-control" type="date" />
+                <select id="adjust-type" class="form-control">
+                  <option value="holiday">放假停课（当天不提醒）</option>
+                  <option value="swap">调休补课（按某星期课表）</option>
+                </select>
+                <select id="adjust-target-day" class="form-control hidden">
+                  <option value="1">补星期一的课</option>
+                  <option value="2">补星期二的课</option>
+                  <option value="3">补星期三的课</option>
+                  <option value="4">补星期四的课</option>
+                  <option value="5">补星期五的课</option>
+                  <option value="6">补星期六的课</option>
+                  <option value="7">补星期日的课</option>
+                </select>
+                <button id="btn-add-adjust" class="btn-primary" type="button">添加调休规则</button>
+              </div>
+              <div id="adjust-list" class="adjust-list"></div>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="card-head-row">
+              <div>
+                <div class="setting-label">学校作息节次时间表（1-12 节联动）</div>
+                <div class="setting-hint">修改保存后，所有按节次绑定的课程与提醒时间将自动同步更新</div>
               </div>
               <button id="btn-toggle-periods" class="btn-link" type="button">展开编辑</button>
             </div>
             <div id="period-editor" class="period-editor hidden"></div>
+          </div>
+        </div>
+
+        <!-- 课表网格视觉定制 -->
+        <div class="card settings-card">
+          <h2 class="card-title">主题与课表视觉定制</h2>
+
+          <div class="setting-block no-top-pad">
+            <label class="setting-label" for="setting-theme-mode">界面主题模式</label>
+            <select id="setting-theme-mode" class="form-control">
+              <option value="auto">跟随手机系统（默认）</option>
+              <option value="light">浅色模式</option>
+              <option value="dark">深色模式（护眼夜景）</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">显示星期六与星期日</div>
+              <div class="setting-hint">关闭后周课表仅显示周一至周五 5 列，格子更宽</div>
+            </div>
+            <label class="switch">
+              <input id="setting-show-weekend" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">显示非本周课程（半透明）</div>
+              <div class="setting-hint">在周课表里用浅灰半透明卡片提示本学期其他周的课</div>
+            </div>
+            <label class="switch">
+              <input id="setting-show-other-week" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">显示网格参考线</div>
+              <div class="setting-hint">关闭后界面更干净极简，适合搭配纯色或图片背景</div>
+            </div>
+            <label class="switch">
+              <input id="setting-show-grid-lines" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">网格内显示教师姓名</div>
+              <div class="setting-hint">开启后课程块会展示「课程 / @教室 / 教师」</div>
+            </div>
+            <label class="switch">
+              <input id="setting-show-grid-teacher" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-block">
+            <label class="setting-label" for="setting-row-height">单节格子高度：<span id="row-height-val">50</span>px</label>
+            <input id="setting-row-height" type="range" min="38" max="72" value="50" class="range-input" />
+          </div>
+
+          <div class="form-row-2 setting-block">
+            <div>
+              <label class="setting-label" for="setting-card-radius">卡片圆角：<span id="radius-val">10</span>px</label>
+              <input id="setting-card-radius" type="range" min="4" max="20" value="10" class="range-input" />
+            </div>
+            <div>
+              <label class="setting-label" for="setting-card-opacity">不透明度：<span id="opacity-val">95</span>%</label>
+              <input id="setting-card-opacity" type="range" min="55" max="100" value="95" class="range-input" />
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-label">课表背景图</div>
+            <div class="bg-actions">
+              <label class="btn-outline-sm file-btn">
+                选择本地图片
+                <input id="setting-bg-file" type="file" accept="image/*" hidden />
+              </label>
+              <button id="btn-clear-bg" class="btn-chip" type="button">恢复默认浅色背景</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 备份与导出 -->
+        <div class="card settings-card">
+          <h2 class="card-title">日历导出与本地备份</h2>
+          <div class="backup-actions">
+            <button id="btn-export-ics" class="btn-outline-sm" type="button">导出日历 (.ics)</button>
+            <button id="btn-export-json" class="btn-outline-sm" type="button">导出备份 (.json)</button>
+            <label class="btn-outline-sm file-btn">
+              恢复备份
+              <input id="input-import-json" type="file" accept=".json,application/json" hidden />
+            </label>
           </div>
         </div>
 
@@ -175,13 +331,34 @@
 
           <div class="test-btn-group">
             <button id="btn-preview-island" class="btn-outline-full" type="button">
-              立即预览灵动岛胶囊
+              立即预览灵动岛胶囊（带实时跳秒倒计时）
             </button>
             <button id="btn-test-notify" class="btn-primary-full" type="button">
               发送 5 秒后测试提醒（可回桌面或锁屏测试）
             </button>
           </div>
-          <p id="app-version-label" class="battery-tip">当前版本：v2.0</p>
+        </div>
+
+        <!-- 版本信息与应用内更新 -->
+        <div class="card settings-card">
+          <h2 class="card-title">版本与在线更新</h2>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">使用国内镜像加速下载</div>
+              <div class="setting-hint">开启后优先通过加速节点检查和下载 GitHub 新版本 APK</div>
+            </div>
+            <label class="switch">
+              <input id="setting-mirror-update" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="perm-item">
+            <div>
+              <div id="app-version-label" class="setting-label">当前版本：v7.0</div>
+              <div id="update-check-status" class="perm-status">支持在 App 内直接检测并覆盖安装新版本</div>
+            </div>
+            <button id="btn-check-update" class="btn-outline-sm" type="button">检查更新</button>
+          </div>
         </div>
       </section>
     </main>
@@ -189,12 +366,29 @@
     <!-- 底部导航栏 -->
     <nav class="bottom-nav" aria-label="主导航">
       <button class="nav-btn active" data-tab="view-today" type="button">今日课表</button>
-      <button class="nav-btn" data-tab="view-all" type="button">全部课程</button>
-      <button class="nav-btn" data-tab="view-settings" type="button">提醒设置</button>
+      <button class="nav-btn" data-tab="view-all" type="button">周课表</button>
+      <button class="nav-btn" data-tab="view-settings" type="button">设置</button>
     </nav>
   </div>
 
-  <!-- 添加 / 编辑课程弹窗 -->
+  <!-- 课程详情 BottomSheet -->
+  <div id="detail-sheet-backdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title-row">
+        <span id="detail-color-dot" class="sheet-color-dot"></span>
+        <h3 id="detail-name" class="sheet-title">课程名称</h3>
+      </div>
+      <div id="detail-meta-list" class="sheet-meta-list"></div>
+      <div class="sheet-actions">
+        <button id="btn-detail-copy" class="btn-secondary" type="button">复制信息</button>
+        <button id="btn-detail-edit" class="btn-outline-sm" type="button">编辑</button>
+        <button id="btn-detail-delete" class="btn-chip danger" type="button">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加 / 编辑课程弹窗（支持按节次联动学校作息表或自定义时间） -->
   <div id="course-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-panel modal-scroll">
       <div class="modal-header">
@@ -229,41 +423,73 @@
           </div>
         </div>
 
+        <!-- 节次联动 vs 自定义时间切换 -->
+        <div class="form-group">
+          <div class="time-mode-head">
+            <label>上课时段</label>
+            <div class="segmented">
+              <button type="button" id="btn-mode-period" class="seg-btn active">按节次（随作息表联动）</button>
+              <button type="button" id="btn-mode-custom" class="seg-btn">自定义时间</button>
+            </div>
+          </div>
+
+          <div id="period-select-box" class="period-select-box">
+            <div class="form-row-2">
+              <select id="course-start-period" class="form-control"></select>
+              <select id="course-end-period" class="form-control"></select>
+            </div>
+            <div id="course-period-preview" class="period-preview-hint">对应时间：08:00 - 09:40</div>
+          </div>
+
+          <div id="custom-time-box" class="form-row-2 hidden">
+            <input id="course-start" class="form-control" type="time" />
+            <input id="course-end" class="form-control" type="time" />
+          </div>
+        </div>
+
         <div class="form-row-2">
           <div class="form-group">
-            <label for="course-start">开始时间</label>
-            <input id="course-start" class="form-control" type="time" required />
+            <label for="course-teacher">任课教师（选填）</label>
+            <input id="course-teacher" class="form-control" type="text" placeholder="例如：张老师" maxlength="30" />
           </div>
           <div class="form-group">
-            <label for="course-end">结束时间</label>
-            <input id="course-end" class="form-control" type="time" required />
+            <label for="course-note">课程备注（选填）</label>
+            <input id="course-note" class="form-control" type="text" placeholder="例如：带实验报告" maxlength="50" />
           </div>
         </div>
 
         <div class="form-group">
-          <label for="course-teacher">任课教师（选填）</label>
-          <input id="course-teacher" class="form-control" type="text" placeholder="例如：张老师" maxlength="30" />
+          <label for="course-remind-minutes">单课独立提醒时间（可选）</label>
+          <select id="course-remind-minutes" class="form-control">
+            <option value="">跟随全局设置</option>
+            <option value="5">提前 5 分钟</option>
+            <option value="15">提前 15 分钟</option>
+            <option value="30">提前 30 分钟</option>
+            <option value="45">提前 45 分钟</option>
+            <option value="60">提前 1 小时</option>
+            <option value="90">提前 90 分钟</option>
+            <option value="120">提前 2 小时</option>
+          </select>
         </div>
 
-        <div class="form-row-3">
-          <div class="form-group">
-            <label for="course-start-week">起始周</label>
-            <input id="course-start-week" class="form-control" type="number" min="1" max="30" value="1" required />
-          </div>
-          <div class="form-group">
-            <label for="course-end-week">结束周</label>
-            <input id="course-end-week" class="form-control" type="number" min="1" max="30" value="20" required />
-          </div>
-          <div class="form-group">
-            <label for="course-week-type">单双周</label>
-            <select id="course-week-type" class="form-control">
-              <option value="all">全部周</option>
-              <option value="odd">仅单周</option>
-              <option value="even">仅双周</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label>卡片颜色</label>
+          <div id="course-color-picker" class="color-picker-row"></div>
         </div>
 
+        <div class="form-group">
+          <div class="week-picker-head">
+            <label>上课周次（点击点选，支持离散周）</label>
+            <div class="week-quick-btns">
+              <button type="button" class="btn-chip" data-week-preset="all">全选</button>
+              <button type="button" class="btn-chip" data-week-preset="odd">单周</button>
+              <button type="button" class="btn-chip" data-week-preset="even">双周</button>
+            </div>
+          </div>
+          <div id="week-grid-picker" class="week-grid-picker"></div>
+        </div>
+
+        <div id="course-conflict-warning" class="conflict-warning hidden"></div>
         <p id="form-error" class="form-error hidden"></p>
 
         <div class="modal-actions">
@@ -274,22 +500,77 @@
     </div>
   </div>
 
-  <!-- 图片导入离线 OCR 预览确认弹窗 -->
+  <!-- 课程导入中心弹窗（图片 OCR / CSV 模板 / 文本粘贴） -->
+  <div id="import-hub-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-hub-title">
+    <div class="modal-panel modal-scroll">
+      <div class="modal-header">
+        <h3 id="import-hub-title">课程导入中心</h3>
+        <button id="btn-close-hub" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+
+      <div class="hub-tabs">
+        <button type="button" class="hub-tab active" data-hub-tab="hub-image">📷 截图识别</button>
+        <button type="button" class="hub-tab" data-hub-tab="hub-csv">📄 CSV表格</button>
+        <button type="button" class="hub-tab" data-hub-tab="hub-text">📋 文本粘贴</button>
+      </div>
+
+      <div id="hub-image" class="hub-pane">
+        <p class="guide-intro">
+          离线识别手机相册里的课表截图（自动对齐左侧节次与星期列，并拆分同格多门课）。识别后可先在预览页核对修改再保存。
+        </p>
+        <button id="btn-hub-pick-image" class="btn-primary-full" type="button">选择课表截图开始识别</button>
+      </div>
+
+      <div id="hub-csv" class="hub-pane hidden">
+        <p class="guide-intro">
+          支持用 Excel / WPS 填写标准 CSV 课表（按节次或具体时间均可），导入后同样支持预览修改。
+        </p>
+        <div class="hub-csv-actions">
+          <button id="btn-download-csv-tpl" class="btn-outline-full" type="button">下载标准 CSV 模板</button>
+          <label class="btn-primary-full file-btn">
+            选择 CSV 文件导入
+            <input id="input-import-csv" type="file" accept=".csv,text/csv,text/plain" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div id="hub-text" class="hub-pane hidden">
+        <p class="guide-intro">
+          把教务系统或群里复制的课表文字粘贴到下方（每门课空一行，或以“星期一/周一”开头），系统会自动提取课程：
+        </p>
+        <textarea
+          id="input-import-text"
+          class="form-control text-import-area"
+          placeholder="示例：&#10;星期一&#10;高等数学&#10;1-2节 1-16周&#10;@教学楼A302&#10;张老师"
+        ></textarea>
+        <button id="btn-hub-parse-text" class="btn-primary-full" type="button">解析粘贴的文本</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导入结果预览与确认弹窗 -->
   <div id="import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
     <div class="modal-panel import-panel">
       <div class="modal-header">
-        <h3 id="import-modal-title">图片识别结果预览</h3>
+        <h3 id="import-modal-title">导入结果预览确认</h3>
         <button id="btn-close-import" class="icon-close" type="button" aria-label="关闭">×</button>
       </div>
       <p id="import-summary" class="guide-intro"></p>
-      <details class="raw-ocr-box">
+      <div class="import-mode-bar">
+        <label for="import-merge-mode">导入方式：</label>
+        <select id="import-merge-mode" class="import-input">
+          <option value="append">追加导入（自动跳过完全重复课程）</option>
+          <option value="replace">覆盖现有全部课程</option>
+        </select>
+      </div>
+      <details id="raw-ocr-details" class="raw-ocr-box">
         <summary>查看识别到的原始文字（供核对）</summary>
         <pre id="import-raw-text"></pre>
       </details>
       <div id="import-preview-list" class="import-list"></div>
       <div class="modal-actions">
         <button id="btn-cancel-import" class="btn-secondary" type="button">取消</button>
-        <button id="btn-confirm-import" class="btn-primary" type="button">导入选中课程</button>
+        <button id="btn-confirm-import" class="btn-primary" type="button">确认导入选中课程</button>
       </div>
     </div>
   </div>
@@ -354,8 +635,32 @@
     </div>
   </div>
 
-  <!-- 轻提示 Toast -->
-  <div id="toast" class="toast hidden"></div>
+  <!-- 应用内发现新版本更新弹窗 -->
+  <div id="update-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="update-modal-title">发现新版本</h3>
+        <button id="btn-close-update-modal" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div id="update-notes-box" class="update-notes"></div>
+      <div id="update-progress-wrap" class="progress-wrap hidden">
+        <div class="progress-track">
+          <div id="update-progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="update-progress-text" class="progress-text">准备下载...</div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-cancel-update" class="btn-secondary" type="button">暂不更新</button>
+        <button id="btn-start-update" class="btn-primary" type="button">立即下载安装</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast（支持撤销删除） -->
+  <div id="toast" class="toast hidden">
+    <span id="toast-msg"></span>
+    <button id="toast-undo-btn" class="toast-undo hidden" type="button">撤销</button>
+  </div>
 
   <script src="js/storage.js"></script>
   <script src="js/schedule.js"></script>

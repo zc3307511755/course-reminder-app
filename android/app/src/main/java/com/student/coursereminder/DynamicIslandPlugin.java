@@ -77,7 +77,12 @@ public class DynamicIslandPlugin extends Plugin {
         String endTime = call.getString("endTime", "15:40");
         String room = call.getString("room", "教学楼 A302");
         String teacher = call.getString("teacher", "张老师");
+        String note = call.getString("note", "请带好教材与实验报告");
         String leadLabel = call.getString("leadLabel", "5 秒");
+        int remainingCount = call.getInt("remainingCount", 3);
+        long now = System.currentTimeMillis();
+        long classStartMillis = now + delayMs + 95_000L; // 预览时展示 1分35秒 实时跳秒倒计时
+        long classEndMillis = classStartMillis + 90 * 60_000L;
 
         if (delayMs <= 0) {
             Intent serviceIntent = new Intent(context, DynamicIslandService.class);
@@ -86,7 +91,11 @@ public class DynamicIslandPlugin extends Plugin {
             serviceIntent.putExtra("endTime", endTime);
             serviceIntent.putExtra("room", room);
             serviceIntent.putExtra("teacher", teacher);
+            serviceIntent.putExtra("note", note);
             serviceIntent.putExtra("leadLabel", leadLabel);
+            serviceIntent.putExtra("remainingCount", remainingCount);
+            serviceIntent.putExtra("classStartMillis", classStartMillis);
+            serviceIntent.putExtra("classEndMillis", classEndMillis);
             ContextCompat.startForegroundService(context, serviceIntent);
             call.resolve();
             return;
@@ -101,7 +110,12 @@ public class DynamicIslandPlugin extends Plugin {
             obj.put("endTime", endTime);
             obj.put("room", room);
             obj.put("teacher", teacher);
+            obj.put("note", note);
             obj.put("leadLabel", leadLabel);
+            obj.put("remainingCount", remainingCount);
+            obj.put("classStartMillis", classStartMillis);
+            obj.put("classEndMillis", classEndMillis);
+            obj.put("dismissAfterMinutes", 15);
             obj.put("title", "上课提醒：" + courseName);
             obj.put("body", leadLabel + "后有课（" + startTime + "）｜ 教室：" + room);
             DynamicIslandAlarmStore.scheduleSingleAlarm(context, obj);

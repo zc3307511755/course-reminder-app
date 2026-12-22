@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DeviceSettingsPlugin.class);
         registerPlugin(CourseOcrPlugin.class);
         registerPlugin(DynamicIslandPlugin.class);
+        registerPlugin(NativeSyncPlugin.class);
+        registerPlugin(AppUpdatePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

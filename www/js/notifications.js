@@ -137,14 +137,15 @@
     }
   }
 
-  /** 清空所有标准通知和灵动岛闹钟后，按最新设置重排未来 7 天提醒 */
-  async function rescheduleAll(courses, settings) {
+  /** 清空所有标准通知和灵动岛闹钟后，按最新设置与调休表重排未来 7 天提醒 */
+  async function rescheduleAll(courses, settings, adjustments) {
     const { LocalNotifications, DynamicIsland } = getPlugins();
     const upcoming = global.CourseSchedule.buildUpcomingNotifications(
       courses,
       settings,
       new Date(),
-      7
+      7,
+      adjustments || []
     );
 
     if (!LocalNotifications || !isNativeAndroid()) {
@@ -175,7 +176,12 @@
           endTime: item.endTime,
           room: item.room,
           teacher: item.teacher,
+          note: item.note || '',
           leadLabel: item.leadLabel,
+          remainingCount: item.remainingCount || 1,
+          classStartMillis: item.classStartMillis || 0,
+          classEndMillis: item.classEndMillis || 0,
+          dismissAfterMinutes: Number(settings.dismissAfterMinutes) || 15,
           title: item.title,
           body: item.body,
         })),
@@ -303,6 +309,96 @@
     return CourseOcr.pickAndRecognize();
   }
 
+  async function getInstalledVersion() {
+    const { AppUpdate } = getPlugins();
+    if (!AppUpdate || !isNativeAndroid()) {
+      return { versionCode: 0, versionName: 'web', isNative: false };
+    }
+    const info = await AppUpdate.getAppVersion();
+    return { ...info, isNative: true };
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now(), {
+        signal: ctrl.signal,
+        cache: 'no-store',
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return await resp.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function checkForUpdate(useMirror) {
+    const localVer = await getInstalledVersion();
+    const candidates = [
+      'https://zc3307511755.github.io/course-reminder-app/version.json',
+      'https://raw.githubusercontent.com/zc3307511755/course-reminder-app/main/www/version.json',
+    ];
+    if (useMirror) {
+      candidates.unshift(
+        'https://gh-proxy.com/https://raw.githubusercontent.com/zc3307511755/course-reminder-app/main/www/version.json'
+      );
+    }
+
+    let remote = null;
+    for (const url of candidates) {
+      try {
+        remote = await fetchJsonWithTimeout(url, 4500);
+        if (remote && remote.versionCode) break;
+      } catch (_) {}
+    }
+
+    if (!remote || !remote.versionCode) {
+      throw new Error('暂时无法连接更新服务器，请检查网络或稍后再试');
+    }
+
+    const hasUpdate = localVer.isNative
+      ? Number(remote.versionCode) > Number(localVer.versionCode)
+      : false;
+
+    let downloadUrl = remote.downloadUrl;
+    if (useMirror && remote.mirrorPrefix && downloadUrl && !downloadUrl.startsWith(remote.mirrorPrefix)) {
+      downloadUrl = remote.mirrorPrefix + downloadUrl;
+    }
+
+    return {
+      local: localVer,
+      remote: { ...remote, resolvedDownloadUrl: downloadUrl },
+      hasUpdate,
+    };
+  }
+
+  async function downloadAndInstallUpdate(url, onProgress) {
+    const { AppUpdate } = getPlugins();
+    if (!AppUpdate || !isNativeAndroid()) {
+      return { ok: false, reason: '仅支持在安卓端应用内更新' };
+    }
+
+    const perm = await AppUpdate.canRequestPackageInstalls();
+    if (!perm || !perm.granted) {
+      await AppUpdate.openInstallPermissionSettings();
+      return { ok: false, needPermission: true, reason: '请在系统页允许“安装未知应用”后再点击立即更新' };
+    }
+
+    let listenerHandle = null;
+    if (typeof onProgress === 'function') {
+      listenerHandle = await AppUpdate.addListener('updateProgress', onProgress);
+    }
+    try {
+      await AppUpdate.downloadAndInstall({ url });
+      return { ok: true };
+    } finally {
+      if (listenerHandle && typeof listenerHandle.remove === 'function') {
+        listenerHandle.remove();
+      }
+    }
+  }
+
   global.CourseNotifications = {
     getPermissionState,
     requestDisplayPermission,
@@ -315,5 +411,8 @@
     showIslandTest,
     sendTestNotification,
     pickAndRecognizeCourseImage,
+    getInstalledVersion,
+    checkForUpdate,
+    downloadAndInstallUpdate,
   };
 })(window);

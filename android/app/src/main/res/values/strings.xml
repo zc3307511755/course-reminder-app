@@ -4,4 +4,5 @@
     <string name="title_activity_main">课程表提醒</string>
     <string name="package_name">com.student.coursereminder</string>
     <string name="custom_url_scheme">com.student.coursereminder</string>
+    <string name="widget_today_desc">今日课程与下一节课倒计时</string>
 </resources>

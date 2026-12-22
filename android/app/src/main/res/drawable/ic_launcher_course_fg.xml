@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 课表圆角卡片底框 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,30 L74,30 C77.3,30 80,32.7 80,36 L80,74 C80,77.3 77.3,80 74,80 L34,80 C30.7,80 28,77.3 28,74 L28,36 C28,32.7 30.7,30 34,30 Z" />
+    <!-- 顶部蓝色日历横条 -->
+    <path
+        android:fillColor="#DBEAFE"
+        android:pathData="M28,36 C28,32.7 30.7,30 34,30 L74,30 C77.3,30 80,32.7 80,36 L80,43 L28,43 Z" />
+    <!-- 左侧与右侧课程色块 -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M34,48 L51,48 C52.1,48 53,48.9 53,50 L53,59 C53,60.1 52.1,61 51,61 L34,61 C32.9,61 32,60.1 32,59 L32,50 C32,48.9 32.9,48 34,48 Z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M57,48 L74,48 C75.1,48 76,48.9 76,50 L76,68 C76,69.1 75.1,70 74,70 L57,70 C55.9,70 55,69.1 55,68 L55,50 C55,48.9 55.9,48 57,48 Z" />
+    <path
+        android:fillColor="#93C5FD"
+        android:pathData="M34,65 L51,65 C52.1,65 53,65.9 53,67 L53,73 C53,74.1 52.1,75 51,75 L34,75 C32.9,75 32,74.1 32,73 L32,67 C32,65.9 32.9,65 34,65 Z" />
+    <!-- 右上角绿色提醒圆点 -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M74,25 A7,7 0 1,1 73.99,25 Z" />
+</vector>

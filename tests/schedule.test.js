@@ -2,114 +2,199 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const schedule = require('../www/js/schedule.js');
 
-const DEFAULT_PERIODS = [
-  { period: 1, start: '08:00', end: '08:45' },
-  { period: 2, start: '08:55', end: '09:40' },
-  { period: 3, start: '10:00', end: '10:45' },
-  { period: 4, start: '10:55', end: '11:40' },
-  { period: 5, start: '14:00', end: '14:45' },
-  { period: 6, start: '14:55', end: '15:40' },
-];
+const DEFAULT_PERIODS = schedule.generatePeriodTimes();
 
-test('getIsoWeekday 正确将周一到周日映射为 1 到 7', () => {
-  assert.equal(schedule.getIsoWeekday(new Date(2026, 11, 7)), 1);
-  assert.equal(schedule.getIsoWeekday(new Date(2026, 11, 13)), 7);
+test('generatePeriodTimes 与 resolveCourseTimes 实现作息表和课程自动联动', () => {
+  const customPeriods = schedule.generatePeriodTimes({
+    morningStart: '08:30',
+    afternoonStart: '14:30',
+    eveningStart: '19:30',
+    classDuration: 45,
+    breakDuration: 10,
+    bigBreakDuration: 20,
+  });
+  assert.equal(customPeriods[0].start, '08:30');
+  assert.equal(customPeriods[0].end, '09:15');
+  assert.equal(customPeriods[4].start, '14:30');
+
+  const resolved = schedule.resolveCourseTimes(
+    { startPeriod: 1, endPeriod: 2, useCustomTime: false, startTime: '08:00', endTime: '09:40' },
+    customPeriods
+  );
+  assert.equal(resolved.startTime, '08:30');
+  assert.equal(resolved.endTime, '10:10');
 });
 
-test('getWeekNumber 与 isCourseActiveInWeek 正确判断周次范围与单双周', () => {
-  // 学期开始 2026-09-07（周一），2026-09-21 是第 3 周（单周）
-  const week3 = schedule.getWeekNumber('2026-09-07', new Date(2026, 8, 21));
-  assert.equal(week3, 3);
-
-  assert.equal(
-    schedule.isCourseActiveInWeek({ startWeek: 1, endWeek: 16, weekType: 'odd' }, week3),
-    true
-  );
-  assert.equal(
-    schedule.isCourseActiveInWeek({ startWeek: 1, endWeek: 16, weekType: 'even' }, week3),
-    false
-  );
-  assert.equal(
-    schedule.isCourseActiveInWeek({ startWeek: 5, endWeek: 16, weekType: 'all' }, week3),
-    false
-  );
+test('getDatesOfWeek 返回指定教学周周一至周日的日历日期', () => {
+  const days = schedule.getDatesOfWeek('2026-12-07', 2);
+  assert.equal(days.length, 7);
+  assert.equal(days[0].isoDate, '2026-12-14');
+  assert.equal(days[0].monthDay, '12/14');
+  assert.equal(days[6].isoDate, '2026-12-20');
 });
 
-test('getTodaySummary 按周次过滤今日课程并正确判定状态', () => {
-  const now = new Date(2026, 11, 7, 10, 30, 0); // 第 1 周周一 10:30
-  const semesterStart = '2026-12-07';
-  const courses = [
-    { id: '2', name: '高等数学', dayOfWeek: 1, startTime: '14:00', endTime: '15:40', room: 'A302', startWeek: 1, endWeek: 16, weekType: 'all' },
-    { id: '1', name: '大学英语', dayOfWeek: 1, startTime: '08:00', endTime: '09:40', room: 'B101', startWeek: 1, endWeek: 16, weekType: 'all' },
-    { id: '3', name: '数据结构', dayOfWeek: 1, startTime: '10:00', endTime: '11:40', room: 'C205', startWeek: 1, endWeek: 16, weekType: 'odd' },
-    { id: '5', name: '双周实验课', dayOfWeek: 1, startTime: '16:00', endTime: '17:40', room: 'E101', startWeek: 1, endWeek: 16, weekType: 'even' },
+test('parseCsvCourses 支持节次与具体时间混合导入', () => {
+  const csv = schedule.buildCsvTemplate();
+  const list = schedule.parseCsvCourses(csv, DEFAULT_PERIODS);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].name, '高等数学');
+  assert.equal(list[0].startPeriod, 1);
+  assert.equal(list[0].endPeriod, 2);
+  assert.equal(list[0].useCustomTime, false);
+  assert.equal(list[1].name, '大学英语');
+  assert.equal(list[1].useCustomTime, true);
+  assert.equal(list[1].startTime, '08:00');
+});
+
+test('parseTextCourses 能从粘贴的多行文本中提取课程', () => {
+  const text = '星期二\n线性代数\n3-4节 1-16周\n@A201\n王老师\n\n星期四\n操作系统\n5-6节 1-12周(单)\n实验楼305';
+  const list = schedule.parseTextCourses(text, DEFAULT_PERIODS);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].dayOfWeek, 2);
+  assert.equal(list[0].startPeriod, 3);
+  assert.equal(list[0].endPeriod, 4);
+  assert.equal(list[1].dayOfWeek, 4);
+  assert.equal(list[1].weekType, 'odd');
+});
+
+test('parseTimetableBlocks 利用左列节次锚点标定位置并拆分同格叠放课程', () => {
+  const blocks = [
+    { text: '周一', left: 120, top: 10, right: 200, bottom: 40 },
+    { text: '周二', left: 220, top: 10, right: 300, bottom: 40 },
+    { text: '1', left: 10, top: 60, right: 40, bottom: 110 },
+    { text: '2', left: 10, top: 120, right: 40, bottom: 170 },
+    { text: '3', left: 10, top: 180, right: 40, bottom: 230 },
+    { text: '4', left: 10, top: 240, right: 40, bottom: 290 },
+    { text: '高等数学\n1-8周\n教学楼A302\n大学物理\n9-16周\n@B105', left: 120, top: 65, right: 200, bottom: 165 },
   ];
 
-  const summary = schedule.getTodaySummary(courses, now, semesterStart);
-  assert.equal(summary.currentWeek, 1);
-  assert.equal(summary.todayCourses.length, 3); // 双周实验课在第 1 周被过滤
-  assert.deepEqual(
-    summary.todayCourses.map((c) => [c.name, c.status]),
-    [
-      ['大学英语', 'finished'],
-      ['数据结构', 'ongoing'],
-      ['高等数学', 'upcoming'],
-    ]
-  );
-  assert.match(summary.hero.title, /3 小时 30 分钟后有课：高等数学/);
+  const parsed = schedule.parseTimetableBlocks(blocks, DEFAULT_PERIODS, 820, 600);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].name, '高等数学');
+  assert.equal(parsed[0].startPeriod, 1);
+  assert.equal(parsed[0].endPeriod, 2);
+  assert.equal(parsed[1].name, '大学物理');
+  assert.equal(parsed[1].room, 'B105');
 });
 
-test('buildUpcomingNotifications 按周次与提醒开关生成未来 7 天通知', () => {
-  const now = new Date(2026, 11, 7, 12, 10, 0);
-  const courses = [
-    { id: 'c1', name: '午后课程', dayOfWeek: 1, startTime: '13:00', endTime: '14:40', room: 'A101', startWeek: 1, endWeek: 16, weekType: 'all' },
-    { id: 'c2', name: '下午课程', dayOfWeek: 1, startTime: '14:00', endTime: '15:40', room: 'A202', startWeek: 1, endWeek: 16, weekType: 'all' },
-    { id: 'c3', name: '下周才开始', dayOfWeek: 2, startTime: '10:00', endTime: '11:40', room: 'A303', startWeek: 2, endWeek: 16, weekType: 'all' },
-  ];
+test('generatePeriodTimes 与 getGridLayoutMeta 正确支持 4 节大课制与 8 节标准制', () => {
+  const four = schedule.generatePeriodTimes({ totalPeriods: 4, morningStart: '08:00', afternoonStart: '14:00', classDuration: 90, breakDuration: 20 });
+  assert.equal(four.length, 4);
+  assert.equal(four[0].start, '08:00');
+  assert.equal(four[0].end, '09:30');
+  assert.equal(four[2].start, '14:00');
+  assert.equal(four[3].end, '17:20');
+
+  const layout4 = schedule.getGridLayoutMeta(4, 50);
+  assert.equal(layout4.morningEnd, 2);
+  assert.equal(layout4.afternoonEnd, 0);
+  assert.ok(layout4.rowHeight >= 108);
+
+  const eight = schedule.generatePeriodTimes({ totalPeriods: 8 });
+  assert.equal(eight.length, 8);
+  const layout8 = schedule.getGridLayoutMeta(8, 50);
+  assert.equal(layout8.morningEnd, 4);
+  assert.equal(layout8.afternoonEnd, 0);
+  assert.ok(layout8.rowHeight >= 60);
+});
+
+test('buildUpcomingNotifications 支持单门课独立提前提醒分钟数', () => {
+  const now = new Date('2026-12-07T06:00:00');
   const settings = {
     notificationsEnabled: true,
     leadMinutes: 60,
     semesterStartDate: '2026-12-07',
+    periodTimes: DEFAULT_PERIODS,
   };
-
-  const list = schedule.buildUpcomingNotifications(courses, settings, now, 7);
-  assert.equal(list.length, 1);
-  assert.equal(list[0].courseName, '下午课程');
-  assert.equal(list[0].triggerAt.getHours(), 13);
+  const courses = [
+    {
+      id: 'c_global',
+      name: '高等数学',
+      dayOfWeek: 1,
+      startPeriod: 1,
+      endPeriod: 2,
+      useCustomTime: false,
+      startTime: '08:00',
+      endTime: '09:40',
+      room: 'A101',
+      activeWeeks: [1],
+      remindMinutes: null,
+    },
+    {
+      id: 'c_custom',
+      name: '实验课',
+      dayOfWeek: 1,
+      startPeriod: 3,
+      endPeriod: 4,
+      useCustomTime: false,
+      startTime: '10:00',
+      endTime: '11:40',
+      room: 'B202',
+      activeWeeks: [1],
+      remindMinutes: 15,
+    },
+  ];
+  const items = schedule.buildUpcomingNotifications(courses, settings, now, 1, []);
+  assert.equal(items.length, 2);
+  const mathItem = items.find((i) => i.courseId === 'c_global');
+  const labItem = items.find((i) => i.courseId === 'c_custom');
+  assert.equal(mathItem.leadMinutes, 60);
+  assert.equal(mathItem.triggerAt.getHours(), 7);
+  assert.equal(mathItem.triggerAt.getMinutes(), 0);
+  assert.equal(labItem.leadMinutes, 15);
+  assert.equal(labItem.triggerAt.getHours(), 9);
+  assert.equal(labItem.triggerAt.getMinutes(), 45);
 });
 
-test('parseTimetableBlocks 能够根据 OCR 坐标还原星期、课程、教室、教师与节次', () => {
-  const blocks = [
-    { text: '周一', left: 120, top: 10, right: 200, bottom: 40 },
-    { text: '周二', left: 220, top: 10, right: 300, bottom: 40 },
-    { text: '周三', left: 320, top: 10, right: 400, bottom: 40 },
-    { text: '周四', left: 420, top: 10, right: 500, bottom: 40 },
-    { text: '周五', left: 520, top: 10, right: 600, bottom: 40 },
-    { text: '周六', left: 620, top: 10, right: 700, bottom: 40 },
-    { text: '周日', left: 720, top: 10, right: 800, bottom: 40 },
-
-    { text: '高等数学\n1-2节 1-16周(单)\n教学楼A302\n张伟', left: 120, top: 70, right: 200, bottom: 160 },
-    { text: '大学英语\n3-4节 2-15周\n@B205', left: 320, top: 200, right: 400, bottom: 290 },
+test('findCourseConflicts 正确检测同星期同周次的时间重叠并忽略自身与错周课程', () => {
+  const existing = [
+    {
+      id: 'c1',
+      name: '高数',
+      dayOfWeek: 1,
+      startPeriod: 1,
+      endPeriod: 2,
+      useCustomTime: false,
+      startTime: '08:00',
+      endTime: '09:40',
+      room: 'A101',
+      activeWeeks: [1, 3, 5],
+    },
+    {
+      id: 'c2',
+      name: '英语',
+      dayOfWeek: 1,
+      startPeriod: 1,
+      endPeriod: 2,
+      useCustomTime: false,
+      startTime: '08:00',
+      endTime: '09:40',
+      room: 'A202',
+      activeWeeks: [2, 4, 6],
+    },
   ];
 
-  const parsed = schedule.parseTimetableBlocks(blocks, DEFAULT_PERIODS, 820, 900);
-  assert.equal(parsed.length, 2);
+  // 与 c1 重叠，与 c2 错周不重叠
+  const hits = schedule.findCourseConflicts(
+    {
+      id: 'c3',
+      name: '线代',
+      dayOfWeek: 1,
+      startPeriod: 2,
+      endPeriod: 3,
+      useCustomTime: false,
+      startTime: '08:55',
+      endTime: '10:45',
+      activeWeeks: [1, 3],
+    },
+    existing,
+    DEFAULT_PERIODS
+  );
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].id, 'c1');
+  assert.deepEqual(hits[0].overlapWeeks, [1, 3]);
 
-  assert.equal(parsed[0].dayOfWeek, 1);
-  assert.equal(parsed[0].name, '高等数学');
-  assert.equal(parsed[0].startTime, '08:00');
-  assert.equal(parsed[0].endTime, '09:40');
-  assert.equal(parsed[0].startWeek, 1);
-  assert.equal(parsed[0].endWeek, 16);
-  assert.equal(parsed[0].weekType, 'odd');
-  assert.equal(parsed[0].room, '教学楼A302');
-  assert.equal(parsed[0].teacher, '张伟');
-
-  assert.equal(parsed[1].dayOfWeek, 3);
-  assert.equal(parsed[1].name, '大学英语');
-  assert.equal(parsed[1].startTime, '10:00');
-  assert.equal(parsed[1].endTime, '11:40');
-  assert.equal(parsed[1].startWeek, 2);
-  assert.equal(parsed[1].endWeek, 15);
-  assert.equal(parsed[1].room, 'B205');
+  // 编辑自身时不报冲突
+  const selfHits = schedule.findCourseConflicts(existing[0], existing, DEFAULT_PERIODS);
+  assert.equal(selfHits.length, 0);
 });

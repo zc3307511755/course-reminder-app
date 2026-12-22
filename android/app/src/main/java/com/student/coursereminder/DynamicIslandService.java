@@ -21,7 +21,9 @@ import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.text.TextUtils;
@@ -45,15 +47,18 @@ import android.widget.TextView;
 import androidx.core.app.NotificationCompat;
 
 /**
- * 苹果风纯黑 OLED 灵动岛悬浮胶囊服务：
- * - 真正嵌入屏幕最上方状态栏区域（支持自动检测居中挖孔摄像头并左右分栏避让）
- * - 紧凑态宽度精致（约 228dp），支持左/右/上滑手势关闭
- * - 点击胶囊丝滑展开苹果风大卡片，内含课程详情与「打开课表 / 关闭」按钮
+ * 苹果风纯黑 OLED 灵动岛悬浮胶囊服务（v3.0）：
+ * - 真正嵌入屏幕顶部状态栏区域，自动避让居中挖孔摄像头
+ * - 支持实时跳秒/跳分倒计时（未开课显示 MM:SS，开课后自动切换「上课中」）
+ * - 展开大卡片显示课程详情、备注与「今日还有 X 门课」，支持滑动/点击手动关闭
  */
 public class DynamicIslandService extends Service {
 
     private static final int FOREGROUND_ID = 77001;
     private static final String SERVICE_CHANNEL_ID = "dynamic_island_service";
+
+    private final Handler tickerHandler = new Handler(Looper.getMainLooper());
+    private Runnable tickerRunnable;
 
     private WindowManager windowManager;
     private WindowManager.LayoutParams windowParams;
@@ -62,6 +67,10 @@ public class DynamicIslandService extends Service {
     private LinearLayout expandedBox;
     private Space cameraSpacer;
     private GradientDrawable bgDrawable;
+    private GradientDrawable compactDotBg;
+    private GradientDrawable expDotBg;
+    private TextView compactBadgeView;
+    private TextView expLeadPillView;
     private ObjectAnimator pulseAnimator;
 
     private boolean isExpanded = false;
@@ -70,6 +79,10 @@ public class DynamicIslandService extends Service {
     private int expandedWidthPx;
     private int topMarginPx;
     private int cutoutSafeTopPaddingPx = 0;
+
+    private long classStartMillis = 0L;
+    private long classEndMillis = 0L;
+    private String fallbackLeadLabel = "即将";
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -91,7 +104,12 @@ public class DynamicIslandService extends Service {
         String endTime = intent != null ? intent.getStringExtra("endTime") : "";
         String room = intent != null ? intent.getStringExtra("room") : "待定";
         String teacher = intent != null ? intent.getStringExtra("teacher") : "";
+        String note = intent != null ? intent.getStringExtra("note") : "";
         String leadLabel = intent != null ? intent.getStringExtra("leadLabel") : "即将";
+        int remainingCount = intent != null ? intent.getIntExtra("remainingCount", 1) : 1;
+        classStartMillis = intent != null ? intent.getLongExtra("classStartMillis", 0L) : 0L;
+        classEndMillis = intent != null ? intent.getLongExtra("classEndMillis", 0L) : 0L;
+        fallbackLeadLabel = leadLabel != null ? leadLabel : "即将";
 
         removeIslandViewOnly();
         showIsland(
@@ -100,7 +118,8 @@ public class DynamicIslandService extends Service {
             endTime != null ? endTime : "",
             room != null ? room : "待定",
             teacher != null ? teacher : "",
-            leadLabel != null ? leadLabel : "即将"
+            note != null ? note : "",
+            remainingCount
         );
         playAlertSoundAndVibrate();
 
@@ -113,14 +132,15 @@ public class DynamicIslandService extends Service {
         String endTime,
         String room,
         String teacher,
-        String leadLabel
+        String note,
+        int remainingCount
     ) {
         isExpanded = false;
         isDismissing = false;
 
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        compactWidthPx = Math.min(screenWidth - dp(40), dp(116));
-        expandedWidthPx = Math.min(screenWidth - dp(24), dp(348));
+        compactWidthPx = Math.min(screenWidth - dp(40), dp(124));
+        expandedWidthPx = Math.min(screenWidth - dp(24), dp(350));
         topMarginPx = dp(4);
 
         rootContainer = new LinearLayout(this);
@@ -135,13 +155,12 @@ public class DynamicIslandService extends Service {
         rootContainer.setBackground(bgDrawable);
         applyCompactPadding();
 
-        // 1. 紧凑胶囊行（整体尺寸再缩小一半，左右分栏避让居中挖孔）
+        // 1. 紧凑胶囊行（左右分栏避让居中挖孔）
         compactRow = new LinearLayout(this);
         compactRow.setOrientation(LinearLayout.HORIZONTAL);
         compactRow.setGravity(Gravity.CENTER_VERTICAL);
         compactRow.setMinimumHeight(dp(18));
 
-        // 左侧：呼吸状态光点 + 精简课程名
         LinearLayout leftSlot = new LinearLayout(this);
         leftSlot.setOrientation(LinearLayout.HORIZONTAL);
         leftSlot.setGravity(Gravity.CENTER_VERTICAL);
@@ -152,10 +171,10 @@ public class DynamicIslandService extends Service {
         );
 
         View dot = new View(this);
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(Color.parseColor("#34D399"));
-        dot.setBackground(dotBg);
+        compactDotBg = new GradientDrawable();
+        compactDotBg.setShape(GradientDrawable.OVAL);
+        compactDotBg.setColor(Color.parseColor("#34D399"));
+        dot.setBackground(compactDotBg);
         LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(6), dp(6));
         dotLp.rightMargin = dp(4);
         leftSlot.addView(dot, dotLp);
@@ -171,29 +190,25 @@ public class DynamicIslandService extends Service {
         leftSlot.addView(compactName);
         compactRow.addView(leftSlot, leftLp);
 
-        // 中间：动态避让居中挖孔的空白区
         cameraSpacer = new Space(this);
         compactRow.addView(cameraSpacer, new LinearLayout.LayoutParams(dp(4), dp(1)));
 
-        // 右侧：精简倒计时（点击展开可看教室、时间与教师详情）
         LinearLayout rightSlot = new LinearLayout(this);
         rightSlot.setOrientation(LinearLayout.HORIZONTAL);
         rightSlot.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(
             0,
             LinearLayout.LayoutParams.WRAP_CONTENT,
-            0.8f
+            0.85f
         );
 
-        TextView compactBadge = new TextView(this);
-        compactBadge.setText(formatShortLead(leadLabel));
-        compactBadge.setTextColor(Color.parseColor("#6EE7B7"));
-        compactBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-        compactBadge.setTypeface(null, Typeface.BOLD);
-        compactBadge.setSingleLine(true);
-        compactBadge.setEllipsize(TextUtils.TruncateAt.END);
-        compactBadge.setGravity(Gravity.END);
-        rightSlot.addView(compactBadge);
+        compactBadgeView = new TextView(this);
+        compactBadgeView.setTextColor(Color.parseColor("#6EE7B7"));
+        compactBadgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        compactBadgeView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        compactBadgeView.setSingleLine(true);
+        compactBadgeView.setGravity(Gravity.END);
+        rightSlot.addView(compactBadgeView);
         compactRow.addView(rightSlot, rightLp);
 
         rootContainer.addView(compactRow);
@@ -208,7 +223,7 @@ public class DynamicIslandService extends Service {
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
 
         View expDot = new View(this);
-        GradientDrawable expDotBg = new GradientDrawable();
+        expDotBg = new GradientDrawable();
         expDotBg.setShape(GradientDrawable.OVAL);
         expDotBg.setColor(Color.parseColor("#34D399"));
         expDot.setBackground(expDotBg);
@@ -231,17 +246,16 @@ public class DynamicIslandService extends Service {
         expTitleLp.rightMargin = dp(8);
         headerRow.addView(expTitle, expTitleLp);
 
-        TextView expLeadPill = new TextView(this);
-        expLeadPill.setText(leadLabel + "后开始");
-        expLeadPill.setTextColor(Color.parseColor("#6EE7B7"));
-        expLeadPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        expLeadPill.setTypeface(null, Typeface.BOLD);
-        expLeadPill.setPadding(dp(9), dp(3), dp(9), dp(3));
+        expLeadPillView = new TextView(this);
+        expLeadPillView.setTextColor(Color.parseColor("#6EE7B7"));
+        expLeadPillView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        expLeadPillView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        expLeadPillView.setPadding(dp(9), dp(3), dp(9), dp(3));
         GradientDrawable pillBg = new GradientDrawable();
         pillBg.setColor(Color.parseColor("#064E3B"));
         pillBg.setCornerRadius(dp(12));
-        expLeadPill.setBackground(pillBg);
-        headerRow.addView(expLeadPill);
+        expLeadPillView.setBackground(pillBg);
+        headerRow.addView(expLeadPillView);
         expandedBox.addView(headerRow);
 
         TextView expInfo = new TextView(this);
@@ -251,10 +265,28 @@ public class DynamicIslandService extends Service {
         String infoLine = "🕒 " + timeRange + "   📍 " + room +
             (teacher.isEmpty() ? "" : "   👤 " + teacher);
         expInfo.setText(infoLine);
-        expInfo.setTextColor(Color.parseColor("#A1A1AA"));
+        expInfo.setTextColor(Color.parseColor("#D4D4D8"));
         expInfo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        expInfo.setPadding(0, dp(8), 0, dp(12));
+        expInfo.setPadding(0, dp(8), 0, dp(4));
         expandedBox.addView(expInfo);
+
+        if (!note.isEmpty()) {
+            TextView noteView = new TextView(this);
+            noteView.setText("📝 备注：" + note);
+            noteView.setTextColor(Color.parseColor("#A1A1AA"));
+            noteView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            noteView.setPadding(0, 0, 0, dp(4));
+            expandedBox.addView(noteView);
+        }
+
+        if (remainingCount > 0) {
+            TextView countView = new TextView(this);
+            countView.setText("📅 今日还有 " + remainingCount + " 门课");
+            countView.setTextColor(Color.parseColor("#93C5FD"));
+            countView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            countView.setPadding(0, 0, 0, dp(10));
+            expandedBox.addView(countView);
+        }
 
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -286,10 +318,8 @@ public class DynamicIslandService extends Service {
         expandedBox.addView(actionRow);
         rootContainer.addView(expandedBox);
 
-        // 3. 绑定手势：轻点切换展开/收起，左右滑动或上滑关闭
         attachTouchGestures();
 
-        // 4. 侦测屏幕上方居中挖孔摄像头并自动避让
         rootContainer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -330,6 +360,7 @@ public class DynamicIslandService extends Service {
 
         try {
             windowManager.addView(rootContainer, windowParams);
+            startCountdownTicker();
             rootContainer.animate()
                 .scaleX(1f)
                 .scaleY(1f)
@@ -339,6 +370,71 @@ public class DynamicIslandService extends Service {
                 .start();
         } catch (Exception e) {
             stopSelf();
+        }
+    }
+
+    /** 每秒刷新一次实时倒计时与上课状态 */
+    private void startCountdownTicker() {
+        stopCountdownTicker();
+        tickerRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isDismissing || rootContainer == null) return;
+                updateCountdownText();
+                tickerHandler.postDelayed(this, 1000L);
+            }
+        };
+        updateCountdownText();
+        tickerHandler.postDelayed(tickerRunnable, 1000L);
+    }
+
+    private void stopCountdownTicker() {
+        if (tickerRunnable != null) {
+            tickerHandler.removeCallbacks(tickerRunnable);
+            tickerRunnable = null;
+        }
+    }
+
+    private void updateCountdownText() {
+        if (compactBadgeView == null || expLeadPillView == null) return;
+        long now = System.currentTimeMillis();
+
+        if (classStartMillis <= 0L) {
+            compactBadgeView.setText(formatShortLead(fallbackLeadLabel));
+            expLeadPillView.setText(fallbackLeadLabel + "后开始");
+            return;
+        }
+
+        long diffStart = classStartMillis - now;
+        if (diffStart > 0) {
+            long totalSec = (diffStart + 999) / 1000;
+            long hours = totalSec / 3600;
+            long mins = (totalSec % 3600) / 60;
+            long secs = totalSec % 60;
+
+            if (hours > 0) {
+                compactBadgeView.setText(String.format("%dh%02dm", hours, mins));
+                expLeadPillView.setText(String.format("距上课 %d:%02d:%02d", hours, mins, secs));
+            } else {
+                compactBadgeView.setText(String.format("%02d:%02d", mins, secs));
+                expLeadPillView.setText(String.format("距上课 %02d:%02d", mins, secs));
+            }
+            compactBadgeView.setTextColor(Color.parseColor("#6EE7B7"));
+            return;
+        }
+
+        // 已开课
+        compactDotBg.setColor(Color.parseColor("#3B82F6"));
+        expDotBg.setColor(Color.parseColor("#3B82F6"));
+        if (classEndMillis > now) {
+            long remainMin = Math.max(1, (classEndMillis - now + 59999) / 60000);
+            compactBadgeView.setText("上课中");
+            compactBadgeView.setTextColor(Color.parseColor("#93C5FD"));
+            expLeadPillView.setText("上课中 · 剩" + remainMin + "m");
+        } else {
+            compactBadgeView.setText("已开始");
+            compactBadgeView.setTextColor(Color.parseColor("#93C5FD"));
+            expLeadPillView.setText("课程已开始");
         }
     }
 
@@ -353,7 +449,6 @@ public class DynamicIslandService extends Service {
         int centerX = screenWidth / 2;
 
         for (Rect rect : cutout.getBoundingRects()) {
-            // 判断顶部是否有居中挖孔摄像头
             if (rect.top < dp(48) && rect.left < centerX + dp(36) && rect.right > centerX - dp(36)) {
                 int cutoutW = rect.width();
                 int gap = Math.max(cutoutW + dp(8), dp(26));
@@ -362,15 +457,13 @@ public class DynamicIslandService extends Service {
                 spacerLp.width = gap;
                 cameraSpacer.setLayoutParams(spacerLp);
 
-                // 挖孔场景保持精致宽度 ~136dp（较此前 248dp 缩小约一半）
-                int maxCompact = Math.min(screenWidth - dp(32), dp(136));
+                int maxCompact = Math.min(screenWidth - dp(32), dp(142));
                 compactWidthPx = Math.max(compactWidthPx, maxCompact);
                 if (!isExpanded && windowParams != null && rootContainer.isAttachedToWindow()) {
                     windowParams.width = compactWidthPx;
                     windowManager.updateViewLayout(rootContainer, windowParams);
                 }
 
-                // 展开大卡片时留出顶部挖孔安全边距，防止遮挡文字
                 cutoutSafeTopPaddingPx = Math.max(0, rect.bottom - topMarginPx + dp(6));
                 break;
             }
@@ -520,6 +613,7 @@ public class DynamicIslandService extends Service {
     private void dismissWithAnimation(float targetX, float targetY) {
         if (isDismissing || rootContainer == null) return;
         isDismissing = true;
+        stopCountdownTicker();
         rootContainer.animate()
             .translationX(targetX)
             .translationY(targetY)
@@ -584,6 +678,7 @@ public class DynamicIslandService extends Service {
     }
 
     private void removeIslandViewOnly() {
+        stopCountdownTicker();
         if (pulseAnimator != null) {
             pulseAnimator.cancel();
             pulseAnimator = null;

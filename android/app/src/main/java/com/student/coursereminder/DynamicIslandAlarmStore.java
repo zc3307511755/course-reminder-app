@@ -126,7 +126,12 @@ public final class DynamicIslandAlarmStore {
         intent.putExtra("endTime", obj.optString("endTime", ""));
         intent.putExtra("room", obj.optString("room", "待定"));
         intent.putExtra("teacher", obj.optString("teacher", ""));
+        intent.putExtra("note", obj.optString("note", ""));
         intent.putExtra("leadLabel", obj.optString("leadLabel", "即将"));
+        intent.putExtra("remainingCount", obj.optInt("remainingCount", 1));
+        intent.putExtra("classStartMillis", obj.optLong("classStartMillis", 0L));
+        intent.putExtra("classEndMillis", obj.optLong("classEndMillis", 0L));
+        intent.putExtra("dismissAfterMinutes", obj.optInt("dismissAfterMinutes", 15));
         intent.putExtra("title", obj.optString("title", "上课提醒"));
         intent.putExtra("body", obj.optString("body", ""));
 

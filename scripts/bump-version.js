@@ -1,6 +1,6 @@
 /**
- * 版本号自动递增脚本：按 2.0 -> 3.0 -> 4.0 顺序同步更新
- * package.json、android/app/build.gradle 与 www/index.html
+ * 版本号自动递增脚本：按 4.0 -> 5.0 -> 6.0 顺序同步更新
+ * package.json、android/app/build.gradle、www/index.html 与 www/version.json
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 const gradlePath = path.join(root, 'android', 'app', 'build.gradle');
 const pkgPath = path.join(root, 'package.json');
 const htmlPath = path.join(root, 'www', 'index.html');
+const versionJsonPath = path.join(root, 'www', 'version.json');
 
 const gradleText = fs.readFileSync(gradlePath, 'utf8');
 const codeMatch = gradleText.match(/versionCode\s+(\d+)/);
@@ -32,5 +33,15 @@ fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
 const htmlText = fs.readFileSync(htmlPath, 'utf8');
 const updatedHtml = htmlText.replace(/当前版本：v[0-9.]+/, `当前版本：v${nextVersionName}`);
 fs.writeFileSync(htmlPath, updatedHtml, 'utf8');
+
+if (fs.existsSync(versionJsonPath)) {
+  const vJson = JSON.parse(fs.readFileSync(versionJsonPath, 'utf8'));
+  const apkName = `课程表提醒-v${nextVersionName}.apk`;
+  vJson.versionCode = nextCode;
+  vJson.versionName = nextVersionName;
+  vJson.apkName = apkName;
+  vJson.downloadUrl = `https://github.com/zc3307511755/course-reminder-app/releases/download/v${nextVersionName}/${encodeURIComponent(apkName)}`;
+  fs.writeFileSync(versionJsonPath, JSON.stringify(vJson, null, 2) + '\n', 'utf8');
+}
 
 console.log(`已自动升级版本至 v${nextVersionName} (versionCode=${nextCode})`);

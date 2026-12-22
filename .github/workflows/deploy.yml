@@ -47,22 +47,45 @@ jobs:
       - name: 接受 Android SDK 许可协议
         run: |
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "Using Android SDK at: $SDK_ROOT"
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
-      - name: 编译调试版 APK
+      - name: 解码固定签名证书（若仓库已配置 Secrets）
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/course-reminder-release.jks
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 编译正式签名版或调试版 APK
+        env:
+          KEYSTORE_FILE: course-reminder-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug --no-daemon
+          if [ "${{ steps.sign.outputs.has_keystore }}" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
 
       - name: 整理带版本号的 APK 文件名
         id: pkg
         run: |
           VERSION=$(node -p "require('./package.json').version.replace(/\.0$/, '')")
-          cp android/app/build/outputs/apk/debug/app-debug.apk "课程表提醒-v${VERSION}.apk"
+          if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "课程表提醒-v${VERSION}.apk"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk "课程表提醒-v${VERSION}.apk"
+          fi
           echo "apk_file=课程表提醒-v${VERSION}.apk" >> "$GITHUB_OUTPUT"
-          echo "version=v${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: 上传 APK 构建产物
         uses: actions/upload-artifact@v4
