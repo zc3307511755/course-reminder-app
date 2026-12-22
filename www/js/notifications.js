@@ -361,19 +361,20 @@
       ? Number(remote.versionCode) > Number(localVer.versionCode)
       : false;
 
-    let downloadUrl = remote.downloadUrl;
-    if (useMirror && remote.mirrorPrefix && downloadUrl && !downloadUrl.startsWith(remote.mirrorPrefix)) {
-      downloadUrl = remote.mirrorPrefix + downloadUrl;
+    const directUrl = remote.downloadUrl;
+    let downloadUrl = directUrl;
+    if (useMirror && remote.mirrorPrefix && directUrl && !directUrl.startsWith(remote.mirrorPrefix)) {
+      downloadUrl = remote.mirrorPrefix + directUrl;
     }
 
     return {
       local: localVer,
-      remote: { ...remote, resolvedDownloadUrl: downloadUrl },
+      remote: { ...remote, resolvedDownloadUrl: downloadUrl, directDownloadUrl: directUrl },
       hasUpdate,
     };
   }
 
-  async function downloadAndInstallUpdate(url, onProgress) {
+  async function downloadAndInstallUpdate(url, onProgress, fallbackUrl) {
     const { AppUpdate } = getPlugins();
     if (!AppUpdate || !isNativeAndroid()) {
       return { ok: false, reason: '仅支持在安卓端应用内更新' };
@@ -390,8 +391,20 @@
       listenerHandle = await AppUpdate.addListener('updateProgress', onProgress);
     }
     try {
-      await AppUpdate.downloadAndInstall({ url });
-      return { ok: true };
+      const urls = [url];
+      if (fallbackUrl && fallbackUrl !== url) {
+        urls.push(fallbackUrl);
+      }
+      let lastErr = null;
+      for (const targetUrl of urls) {
+        try {
+          await AppUpdate.downloadAndInstall({ url: targetUrl });
+          return { ok: true };
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('下载失败，请稍后重试');
     } finally {
       if (listenerHandle && typeof listenerHandle.remove === 'function') {
         listenerHandle.remove();

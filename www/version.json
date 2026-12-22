@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "7.0",
-  "apkName": "课程表提醒-v7.0.apk",
-  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v7.0/%E8%AF%BE%E7%A8%8B%E8%A1%A8%E6%8F%90%E9%86%92-v7.0.apk",
+  "versionCode": 8,
+  "versionName": "8.0",
+  "apkName": "course-reminder-v8.0.apk",
+  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v8.0/course-reminder-v8.0.apk",
   "mirrorPrefix": "https://gh-proxy.com/",
-  "notes": "1. 背景图存储瘦身：改为原生独立文件存储，大幅减轻本地存储与小组件同步开销\n2. 新增单门课独立提前提醒时间设置（可选 5/15/30/45/60/90/120 分钟或跟随全局）\n3. 新增上课时间冲突提示（添加/编辑课程与导入预览均支持非阻断式黄色提示）\n4. 桌面 4x2 小组件适配深色/浅色模式（支持跟随系统与 App 主题设置）"
+  "notes": "1. 修复应用内检测到新版本后无法下载的问题（Release APK 文件名改为纯英文 course-reminder-v8.0.apk，避免 GitHub 过滤中文文件名导致 404）\n2. 增强应用内下载器：镜像失败自动回退直连，并支持相对重定向跳转"
 }

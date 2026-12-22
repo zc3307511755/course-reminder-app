@@ -1658,7 +1658,8 @@
               const mb = ((prog.downloadedBytes || 0) / 1048576).toFixed(1);
               el.updateProgressText.textContent = `已下载 ${mb} MB...`;
             }
-          }
+          },
+          pendingRemoteUpdate.directDownloadUrl
         );
         if (result && result.needPermission) {
           el.btnStartUpdate.disabled = false;

@@ -36,11 +36,11 @@ fs.writeFileSync(htmlPath, updatedHtml, 'utf8');
 
 if (fs.existsSync(versionJsonPath)) {
   const vJson = JSON.parse(fs.readFileSync(versionJsonPath, 'utf8'));
-  const apkName = `课程表提醒-v${nextVersionName}.apk`;
+  const apkName = `course-reminder-v${nextVersionName}.apk`;
   vJson.versionCode = nextCode;
   vJson.versionName = nextVersionName;
   vJson.apkName = apkName;
-  vJson.downloadUrl = `https://github.com/zc3307511755/course-reminder-app/releases/download/v${nextVersionName}/${encodeURIComponent(apkName)}`;
+  vJson.downloadUrl = `https://github.com/zc3307511755/course-reminder-app/releases/download/v${nextVersionName}/${apkName}`;
   fs.writeFileSync(versionJsonPath, JSON.stringify(vJson, null, 2) + '\n', 'utf8');
 }
 

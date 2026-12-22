@@ -96,19 +96,20 @@ public class AppUpdatePlugin extends Plugin {
                 if (apkFile.exists()) apkFile.delete();
 
                 String currentUrl = downloadUrl;
-                for (int hop = 0; hop < 5; hop++) {
+                for (int hop = 0; hop < 8; hop++) {
                     URL url = new URL(currentUrl);
                     conn = (HttpURLConnection) url.openConnection();
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(30000);
                     conn.setInstanceFollowRedirects(false);
                     conn.setRequestProperty("User-Agent", "CourseReminder-Android-Updater");
+                    conn.setRequestProperty("Accept", "*/*");
                     int code = conn.getResponseCode();
                     if (code >= 300 && code < 400) {
                         String loc = conn.getHeaderField("Location");
                         conn.disconnect();
-                        if (loc == null) break;
-                        currentUrl = loc;
+                        if (loc == null || loc.isEmpty()) break;
+                        currentUrl = new URL(url, loc).toString();
                     } else {
                         break;
                     }

@@ -76,16 +76,17 @@ jobs:
             ./gradlew assembleDebug --no-daemon
           fi
 
-      - name: 整理带版本号的 APK 文件名
+      - name: 整理带版本号的 APK 文件名（纯英文避免 GitHub Release 过滤中文）
         id: pkg
         run: |
           VERSION=$(node -p "require('./package.json').version.replace(/\.0$/, '')")
+          APK_FILE="course-reminder-v${VERSION}.apk"
           if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk "课程表提醒-v${VERSION}.apk"
+            cp android/app/build/outputs/apk/release/app-release.apk "$APK_FILE"
           else
-            cp android/app/build/outputs/apk/debug/app-debug.apk "课程表提醒-v${VERSION}.apk"
+            cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_FILE"
           fi
-          echo "apk_file=课程表提醒-v${VERSION}.apk" >> "$GITHUB_OUTPUT"
+          echo "apk_file=$APK_FILE" >> "$GITHUB_OUTPUT"
 
       - name: 上传 APK 构建产物
         uses: actions/upload-artifact@v4
