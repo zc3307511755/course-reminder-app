@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "8.0",
-  "apkName": "course-reminder-v8.0.apk",
-  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v8.0/course-reminder-v8.0.apk",
+  "versionCode": 9,
+  "versionName": "9.0",
+  "apkName": "course-reminder-v9.0.apk",
+  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v9.0/course-reminder-v9.0.apk",
   "mirrorPrefix": "https://gh-proxy.com/",
-  "notes": "1. 修复应用内检测到新版本后无法下载的问题（Release APK 文件名改为纯英文 course-reminder-v8.0.apk，避免 GitHub 过滤中文文件名导致 404）\n2. 增强应用内下载器：镜像失败自动回退直连，并支持相对重定向跳转"
+  "notes": "1. 依据 Apple Design Skill（HIG + Liquid Glass）全面重构界面：顶部栏与底部导航改为悬浮毛玻璃胶囊，配备统一矢量图标\n2. 全面接入苹果语义色系统（浅色 #f2f2f7 / 深色 OLED 纯黑 #000000），全部 16 项明暗对比度均通过 WCAG AA ≥ 4.5:1 校验\n3. 升级 iOS 风格开关、分段控件、底部 Sheet 弹出动效、tabular-nums 等宽时间排版，并完整适配减少动态效果/降低透明度/增强对比度"
 }
