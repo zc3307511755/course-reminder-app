@@ -56,8 +56,10 @@
             <button id="btn-next-week" class="btn-icon-sm" type="button" aria-label="下一周">›</button>
           </div>
           <div class="week-actions">
+            <button id="btn-open-timetables" class="btn-chip" type="button">默认课表</button>
+            <button id="btn-export-png" class="btn-chip" type="button">长图</button>
             <button id="btn-toggle-view-mode" class="btn-chip" type="button">列表</button>
-            <button id="btn-open-import-hub" class="btn-outline-sm" type="button">导入课表</button>
+            <button id="btn-open-import-hub" class="btn-outline-sm" type="button">导入</button>
           </div>
         </div>
 
@@ -355,7 +357,7 @@
           </div>
           <div class="perm-item">
             <div>
-              <div id="app-version-label" class="setting-label">当前版本：v10.0</div>
+              <div id="app-version-label" class="setting-label">当前版本：v11.0</div>
               <div id="update-check-status" class="perm-status">支持在 App 内直接检测并覆盖安装新版本</div>
             </div>
             <button id="btn-check-update" class="btn-outline-sm" type="button">检查更新</button>
@@ -680,6 +682,24 @@
     </div>
   </div>
 
+  <!-- 多课表管理弹窗 -->
+  <div id="timetable-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="timetable-modal-title">
+    <div class="modal-panel modal-scroll">
+      <div class="modal-header">
+        <h3 id="timetable-modal-title">多课表管理</h3>
+        <button id="btn-close-timetable-modal" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div id="timetable-list" class="guide-list"></div>
+      <div class="form-group" style="margin-top:12px;">
+        <label for="new-timetable-name">新建课表</label>
+        <div class="form-row-2">
+          <input id="new-timetable-name" class="form-control" type="text" placeholder="例如：2027春 / 考试周" maxlength="20" />
+          <button id="btn-create-timetable" class="btn-primary" type="button">创建并切换</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast（支持撤销删除） -->
   <div id="toast" class="toast hidden">
     <span id="toast-msg"></span>
@@ -689,6 +709,8 @@
   <script src="js/storage.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/notifications.js"></script>
+  <script src="js/exportImage.js"></script>
+  <script src="js/timetables.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

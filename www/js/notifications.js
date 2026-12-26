@@ -412,6 +412,15 @@
     }
   }
 
+  async function cancelUpdateDownload() {
+    const { AppUpdate } = getPlugins();
+    if (AppUpdate && typeof AppUpdate.cancelDownload === 'function') {
+      try {
+        await AppUpdate.cancelDownload();
+      } catch (_) {}
+    }
+  }
+
   global.CourseNotifications = {
     getPermissionState,
     requestDisplayPermission,
@@ -427,5 +436,6 @@
     getInstalledVersion,
     checkForUpdate,
     downloadAndInstallUpdate,
+    cancelUpdateDownload,
   };
 })(window);

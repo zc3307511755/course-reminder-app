@@ -1,5 +1,6 @@
 package com.student.coursereminder;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -53,6 +54,45 @@ public class TodayWidgetProvider extends AppWidgetProvider {
                 updateSingleWidget(context, manager, id);
             }
         }
+        MiniCountdownWidgetProvider.updateAllWidgets(context);
+        scheduleNextRefresh(context);
+    }
+
+    private static void scheduleNextRefresh(Context context) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent intent = new Intent(context, TodayWidgetProvider.class);
+        intent.setAction(ACTION_REFRESH_WIDGET);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pi = PendingIntent.getBroadcast(context, 77, intent, flags);
+        long nextAt = System.currentTimeMillis() + 15L * 60L * 1000L;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC, nextAt, pi);
+            } else {
+                am.set(AlarmManager.RTC, nextAt, pi);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    static int computeWeekNumberPublic(String startDateStr, Calendar target) {
+        return computeWeekNumber(startDateStr, target);
+    }
+
+    static boolean isActiveInWeekPublic(JSONObject c, int weekNum) {
+        return isActiveInWeek(c, weekNum);
+    }
+
+    static int parseMinutesPublic(String hhmm) {
+        return parseMinutes(hhmm);
+    }
+
+    static String[] resolveTimePairPublic(JSONObject c, JSONArray periodTimes) {
+        CourseItem item = resolveCourseItem(c, periodTimes);
+        if (item == null) return new String[]{"08:00", "09:40"};
+        return new String[]{item.startTime, item.endTime};
     }
 
     @Override

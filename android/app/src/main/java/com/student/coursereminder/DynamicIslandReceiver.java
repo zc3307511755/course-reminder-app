@@ -1,5 +1,6 @@
 package com.student.coursereminder;
 
+import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -8,6 +9,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import androidx.core.app.NotificationCompat;
@@ -15,15 +17,53 @@ import androidx.core.content.ContextCompat;
 
 /**
  * 灵动岛闹钟触发广播接收器：
- * - 亮屏解锁且有悬浮窗权限时：启动灵动岛悬浮胶囊（支持实时倒计时与手动关闭）
- * - 锁屏或无悬浮窗权限时：兜底弹出带 Chronometer 实时倒计时的锁屏通知，并在开课后自动撤回
+ * - 亮屏解锁且有悬浮窗权限时：启动灵动岛悬浮胶囊（支持实时倒计时、知道了与 5 分钟后再提醒）
+ * - 锁屏或无悬浮窗权限时：兜底弹出带 Chronometer 实时倒计时的锁屏通知与快捷操作按钮
  */
 public class DynamicIslandReceiver extends BroadcastReceiver {
 
     private static final String CHANNEL_ID = "course_reminders_v2";
+    public static final String ACTION_DISMISS = "com.student.coursereminder.ACTION_REMINDER_DISMISS";
+    public static final String ACTION_SNOOZE_5M = "com.student.coursereminder.ACTION_REMINDER_SNOOZE_5M";
+
+    public static void scheduleSnooze5Minutes(Context context, Bundle extras, int id) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent next = new Intent(context, DynamicIslandReceiver.class);
+        if (extras != null) next.putExtras(extras);
+        next.putExtra("id", id);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pi = PendingIntent.getBroadcast(context, id + 500000, next, flags);
+        long triggerAt = System.currentTimeMillis() + 5L * 60L * 1000L;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+        } else {
+            am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+        }
+    }
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        int id = intent.getIntExtra("id", (int) (System.currentTimeMillis() % 100000));
+
+        if (ACTION_DISMISS.equals(action)) {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(id);
+            return;
+        }
+        if (ACTION_SNOOZE_5M.equals(action)) {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(id);
+            try {
+                scheduleSnooze5Minutes(context, intent.getExtras(), id);
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+
         PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         PowerManager.WakeLock wakeLock = null;
         if (pm != null) {
@@ -32,7 +72,6 @@ public class DynamicIslandReceiver extends BroadcastReceiver {
         }
 
         try {
-            int id = intent.getIntExtra("id", (int) (System.currentTimeMillis() % 100000));
             String courseName = intent.getStringExtra("courseName");
             String startTime = intent.getStringExtra("startTime");
             String endTime = intent.getStringExtra("endTime");
@@ -54,6 +93,7 @@ public class DynamicIslandReceiver extends BroadcastReceiver {
 
             if (!isLocked && isInteractive && canOverlay) {
                 Intent serviceIntent = new Intent(context, DynamicIslandService.class);
+                serviceIntent.putExtra("id", id);
                 serviceIntent.putExtra("courseName", courseName);
                 serviceIntent.putExtra("startTime", startTime);
                 serviceIntent.putExtra("endTime", endTime);
@@ -64,6 +104,9 @@ public class DynamicIslandReceiver extends BroadcastReceiver {
                 serviceIntent.putExtra("remainingCount", remainingCount);
                 serviceIntent.putExtra("classStartMillis", classStartMillis);
                 serviceIntent.putExtra("classEndMillis", classEndMillis);
+                serviceIntent.putExtra("dismissAfterMinutes", dismissAfterMinutes);
+                serviceIntent.putExtra("title", title);
+                serviceIntent.putExtra("body", body);
                 try {
                     ContextCompat.startForegroundService(context, serviceIntent);
                     return;
@@ -74,6 +117,7 @@ public class DynamicIslandReceiver extends BroadcastReceiver {
             postFallbackNotification(
                 context,
                 id,
+                intent.getExtras(),
                 title != null ? title : ("上课提醒：" + courseName),
                 body != null ? body : (leadLabel + "后有课（" + startTime + "）｜ 教室：" + room),
                 note,
@@ -91,6 +135,7 @@ public class DynamicIslandReceiver extends BroadcastReceiver {
     private void postFallbackNotification(
         Context context,
         int id,
+        Bundle rawExtras,
         String title,
         String body,
         String note,
@@ -120,6 +165,17 @@ public class DynamicIslandReceiver extends BroadcastReceiver {
         }
         PendingIntent contentIntent = PendingIntent.getActivity(context, id, launchIntent, piFlags);
 
+        Intent dismissIntent = new Intent(context, DynamicIslandReceiver.class);
+        dismissIntent.setAction(ACTION_DISMISS);
+        dismissIntent.putExtra("id", id);
+        PendingIntent dismissPi = PendingIntent.getBroadcast(context, id + 100000, dismissIntent, piFlags);
+
+        Intent snoozeIntent = new Intent(context, DynamicIslandReceiver.class);
+        snoozeIntent.setAction(ACTION_SNOOZE_5M);
+        if (rawExtras != null) snoozeIntent.putExtras(rawExtras);
+        snoozeIntent.putExtra("id", id);
+        PendingIntent snoozePi = PendingIntent.getBroadcast(context, id + 200000, snoozeIntent, piFlags);
+
         StringBuilder bigText = new StringBuilder(body);
         if (note != null && !note.isEmpty()) {
             bigText.append("\n备注：").append(note);
@@ -140,9 +196,11 @@ public class DynamicIslandReceiver extends BroadcastReceiver {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(contentIntent);
+            .setContentIntent(contentIntent)
+            .addAction(0, "知道了", dismissPi)
+            .addAction(0, "5分钟后再提醒", snoozePi);
 
-        // 借鉴 WakeUp：开课前在通知栏显示实时倒计时，并在开课后自动撤回过期通知
+        // 开课前在通知栏显示实时倒计时，并在开课后自动撤回过期通知
         if (classStartMillis > now) {
             builder.setWhen(classStartMillis)
                 .setShowWhen(true)

@@ -82,6 +82,8 @@ public class DynamicIslandService extends Service {
 
     private long classStartMillis = 0L;
     private long classEndMillis = 0L;
+    private int currentReminderId = 88001;
+    private android.os.Bundle currentExtras = null;
     private String fallbackLeadLabel = "即将";
 
     @Override
@@ -109,6 +111,8 @@ public class DynamicIslandService extends Service {
         int remainingCount = intent != null ? intent.getIntExtra("remainingCount", 1) : 1;
         classStartMillis = intent != null ? intent.getLongExtra("classStartMillis", 0L) : 0L;
         classEndMillis = intent != null ? intent.getLongExtra("classEndMillis", 0L) : 0L;
+        currentReminderId = intent != null ? intent.getIntExtra("id", 88001) : 88001;
+        currentExtras = intent != null && intent.getExtras() != null ? new android.os.Bundle(intent.getExtras()) : null;
         fallbackLeadLabel = leadLabel != null ? leadLabel : "即将";
 
         removeIslandViewOnly();
@@ -291,17 +295,33 @@ public class DynamicIslandService extends Service {
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView closeActionBtn = createPillButton("关闭提醒", "#27272A", Color.parseColor("#E4E4E7"));
+        TextView closeActionBtn = createPillButton("知道了", "#27272A", Color.parseColor("#E4E4E7"));
         closeActionBtn.setOnClickListener(v -> dismissWithAnimation(0f, -dp(50)));
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
             0,
             LinearLayout.LayoutParams.WRAP_CONTENT,
             1f
         );
-        closeLp.rightMargin = dp(8);
+        closeLp.rightMargin = dp(6);
         actionRow.addView(closeActionBtn, closeLp);
 
-        TextView openAppBtn = createPillButton("打开课表", "#2563EB", Color.WHITE);
+        TextView snoozeBtn = createPillButton("5分钟后", "#1E293B", Color.parseColor("#93C5FD"));
+        snoozeBtn.setOnClickListener(v -> {
+            try {
+                DynamicIslandReceiver.scheduleSnooze5Minutes(this, currentExtras, currentReminderId);
+            } catch (Exception ignored) {
+            }
+            dismissWithAnimation(0f, -dp(50));
+        });
+        LinearLayout.LayoutParams snoozeLp = new LinearLayout.LayoutParams(
+            0,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        );
+        snoozeLp.rightMargin = dp(6);
+        actionRow.addView(snoozeBtn, snoozeLp);
+
+        TextView openAppBtn = createPillButton("打开课表", "#0071EC", Color.WHITE);
         openAppBtn.setOnClickListener(v -> {
             Intent launch = new Intent(this, MainActivity.class);
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);

@@ -5,7 +5,7 @@
  * 3. 精修周课表网格（日历表头、午休/晚间分区、当前时间线、手势左右滑周与视觉定制）
  */
 (function () {
-  const { CourseStorage, CourseSchedule, CourseNotifications } = window;
+  const { CourseStorage, CourseSchedule, CourseNotifications, CourseImageExporter, TimetableManager } = window;
   const ONBOARDING_KEY = 'course_reminder_onboarding_v2';
 
   let settings = CourseStorage.loadSettings();
@@ -34,6 +34,11 @@
     todayList: document.getElementById('today-course-list'),
 
     btnCurrentWeek: document.getElementById('btn-current-week'),
+    btnOpenTimetables: document.getElementById('btn-open-timetables'),
+    btnExportPng: document.getElementById('btn-export-png'),
+    timetableModal: document.getElementById('timetable-modal'),
+    timetableList: document.getElementById('timetable-list'),
+    newTimetableName: document.getElementById('new-timetable-name'),
     btnToggleViewMode: document.getElementById('btn-toggle-view-mode'),
     weekGridWrapper: document.getElementById('week-grid-wrapper'),
     weekGridBoard: document.getElementById('week-grid-board'),
@@ -273,6 +278,9 @@
     const rowH = layoutMeta.rowHeight;
     const activePeriods = getActivePeriodTimes();
 
+    if (el.btnOpenTimetables && TimetableManager) {
+      el.btnOpenTimetables.textContent = TimetableManager.getActiveName(courses, settings, adjustments);
+    }
     el.btnCurrentWeek.textContent =
       viewingWeek === realWeek ? `第 ${viewingWeek} 周（本周）` : `第 ${viewingWeek} 周（点回本周）`;
 
@@ -1295,6 +1303,114 @@
       viewingWeek = Math.max(1, CourseSchedule.getWeekNumber(settings.semesterStartDate, new Date()));
       renderWeekGrid();
     });
+    const renderTimetableList = () => {
+      if (!TimetableManager || !el.timetableList) return;
+      const { list, activeId } = TimetableManager.ensureInitialized(courses, settings, adjustments);
+      el.timetableList.innerHTML = list
+        .map(
+          (tt) => `
+          <div class="guide-step">
+            <div class="guide-step-info">
+              <div class="guide-step-title">${escapeHtml(tt.name)}${tt.id === activeId ? '（当前）' : ''}</div>
+              <div class="perm-status">${Array.isArray(tt.courses) ? tt.courses.length : 0} 门课 · 起始 ${escapeHtml(tt.semesterStartDate || '')}</div>
+            </div>
+            <div class="course-actions">
+              ${tt.id === activeId ? '' : `<button type="button" class="btn-outline-sm" data-tt-switch="${escapeHtml(tt.id)}">切换</button>`}
+              ${list.length > 1 ? `<button type="button" class="btn-chip danger" data-tt-del="${escapeHtml(tt.id)}">删除</button>` : ''}
+            </div>
+          </div>`
+        )
+        .join('');
+    };
+
+    if (el.btnOpenTimetables) {
+      el.btnOpenTimetables.addEventListener('click', () => {
+        if (TimetableManager) TimetableManager.snapshotActive(courses, settings, adjustments);
+        renderTimetableList();
+        el.timetableModal.classList.remove('hidden');
+      });
+    }
+    const closeTtBtn = document.getElementById('btn-close-timetable-modal');
+    if (closeTtBtn) {
+      closeTtBtn.addEventListener('click', () => el.timetableModal.classList.add('hidden'));
+    }
+    if (el.timetableList) {
+      el.timetableList.addEventListener('click', async (e) => {
+        const sw = e.target.closest('[data-tt-switch]');
+        const del = e.target.closest('[data-tt-del]');
+        if (sw && TimetableManager) {
+          const target = TimetableManager.switchTimetable(sw.dataset.ttSwitch, courses, settings, adjustments);
+          if (target) {
+            courses = (target.courses || []).map((c) => CourseStorage.normalizeCourse(c, target.periodTimes || settings.periodTimes));
+            adjustments = target.adjustments || [];
+            settings.semesterStartDate = target.semesterStartDate || settings.semesterStartDate;
+            settings.totalPeriods = target.totalPeriods || settings.totalPeriods;
+            settings.periodTimes = target.periodTimes || settings.periodTimes;
+            CourseStorage.saveSettings(settings);
+            CourseStorage.saveCourses(courses, settings.periodTimes);
+            CourseStorage.saveAdjustments(adjustments);
+            viewingWeek = Math.max(1, CourseSchedule.getWeekNumber(settings.semesterStartDate, new Date()));
+            renderPeriodEditor();
+            populateModalPeriodSelects();
+            renderAllViews();
+            await syncNotificationsAndUI(true);
+            el.timetableModal.classList.add('hidden');
+            showToast(`已切换至「${target.name}」`);
+          }
+        } else if (del && TimetableManager) {
+          const res = TimetableManager.deleteTimetable(del.dataset.ttDel);
+          const active = res.list.find((t) => t.id === res.activeId);
+          if (active) {
+            courses = (active.courses || []).map((c) => CourseStorage.normalizeCourse(c, active.periodTimes || settings.periodTimes));
+            adjustments = active.adjustments || [];
+            CourseStorage.saveCourses(courses, settings.periodTimes);
+            CourseStorage.saveAdjustments(adjustments);
+            renderAllViews();
+            await syncNotificationsAndUI(false);
+          }
+          renderTimetableList();
+          showToast('已删除课表');
+        }
+      });
+    }
+    const createTtBtn = document.getElementById('btn-create-timetable');
+    if (createTtBtn) {
+      createTtBtn.addEventListener('click', async () => {
+        if (!TimetableManager) return;
+        const name = (el.newTimetableName.value || '').trim();
+        if (!name) {
+          showToast('请先输入新课表名称');
+          return;
+        }
+        const created = TimetableManager.createTimetable(name, false, courses, settings, adjustments);
+        TimetableManager.switchTimetable(created.id, courses, settings, adjustments);
+        courses = [];
+        adjustments = [];
+        CourseStorage.saveCourses(courses, settings.periodTimes);
+        CourseStorage.saveAdjustments(adjustments);
+        el.newTimetableName.value = '';
+        renderAllViews();
+        await syncNotificationsAndUI(false);
+        el.timetableModal.classList.add('hidden');
+        showToast(`已创建并切换至「${created.name}」`);
+      });
+    }
+    if (el.btnExportPng) {
+      el.btnExportPng.addEventListener('click', async () => {
+        if (!CourseImageExporter) return;
+        showToast('正在生成高清课表长图...');
+        await CourseImageExporter.exportWeekAsPng({
+          courses,
+          settings,
+          viewingWeek,
+          timetableName: TimetableManager ? TimetableManager.getActiveName(courses, settings, adjustments) : '我的课程表',
+          bgImageDataUrl: currentBgImage,
+          schedule: CourseSchedule,
+        });
+        showToast(`已导出「课程表-第${viewingWeek}周.png」`);
+      });
+    }
+
     el.btnToggleViewMode.addEventListener('click', () => {
       allTabMode = allTabMode === 'grid' ? 'list' : 'grid';
       el.weekGridWrapper.classList.toggle('hidden', allTabMode !== 'grid');
@@ -1634,9 +1750,11 @@
     document.getElementById('btn-close-update-modal').addEventListener('click', () =>
       el.updateModal.classList.add('hidden')
     );
-    document.getElementById('btn-cancel-update').addEventListener('click', () =>
-      el.updateModal.classList.add('hidden')
-    );
+    document.getElementById('btn-cancel-update').addEventListener('click', async () => {
+      await CourseNotifications.cancelUpdateDownload();
+      el.updateModal.classList.add('hidden');
+      showToast('已取消下载');
+    });
     el.btnStartUpdate.addEventListener('click', async () => {
       if (!pendingRemoteUpdate || !pendingRemoteUpdate.resolvedDownloadUrl) return;
       el.btnStartUpdate.disabled = true;

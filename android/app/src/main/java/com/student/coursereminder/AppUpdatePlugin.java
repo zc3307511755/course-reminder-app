@@ -21,14 +21,24 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 应用内检查更新、带进度下载 APK 并调起系统安装器插件
+ * 应用内检查更新、带进度下载 APK（支持取消）并调起系统安装器插件
  */
 @CapacitorPlugin(name = "AppUpdate")
 public class AppUpdatePlugin extends Plugin {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean cancelled = new AtomicBoolean(false);
+
+    @PluginMethod
+    public void cancelDownload(PluginCall call) {
+        cancelled.set(true);
+        JSObject res = new JSObject();
+        res.put("ok", true);
+        call.resolve(res);
+    }
 
     @PluginMethod
     public void getAppVersion(PluginCall call) {
@@ -87,6 +97,7 @@ public class AppUpdatePlugin extends Plugin {
             return;
         }
 
+        cancelled.set(false);
         executor.execute(() -> {
             HttpURLConnection conn = null;
             try {
@@ -130,6 +141,11 @@ public class AppUpdatePlugin extends Plugin {
                     byte[] buffer = new byte[16384];
                     int len;
                     while ((len = in.read(buffer)) != -1) {
+                        if (cancelled.get()) {
+                            apkFile.delete();
+                            call.reject("已取消下载");
+                            return;
+                        }
                         out.write(buffer, 0, len);
                         downloadedBytes += len;
                         int percent = totalBytes > 0 ? (int) ((downloadedBytes * 100L) / totalBytes) : -1;
