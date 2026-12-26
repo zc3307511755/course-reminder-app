@@ -335,10 +335,9 @@
 
   async function checkForUpdate(useMirror) {
     const localVer = await getInstalledVersion();
-    // 优先读取 releases/latest/download/version.json，确保 APK 已上传完成才提示更新（彻底消除 404 竞态）
+    // 只从 releases/latest/download/version.json 读取（随 APK 原子发布），避免推送后编译窗口期误报 404
     const candidates = [
       'https://github.com/zc3307511755/course-reminder-app/releases/latest/download/version.json',
-      'https://raw.githubusercontent.com/zc3307511755/course-reminder-app/main/www/version.json',
     ];
     if (useMirror) {
       candidates.unshift(
