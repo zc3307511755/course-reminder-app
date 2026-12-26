@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "14.0",
-  "apkName": "course-reminder-v14.0.apk",
-  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v14.0/course-reminder-v14.0.apk",
+  "versionCode": 15,
+  "versionName": "15.0",
+  "apkName": "course-reminder-v15.0.apk",
+  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v15.0/course-reminder-v15.0.apk",
   "mirrorPrefix": "https://gh-proxy.com/",
-  "notes": "1. 修复安卓侧滑/返回键在任意界面直接退出 App 的问题\n2. 新增智能逐级返回：优先关闭弹窗与底部详情页，再退出设置子页，再回到「今日」首页，首页 2 秒内双击返回才退出"
+  "notes": "1. 新增约 2 秒 classly 启动入场动画（纯白/OLED 纯黑自适应背景 + Logo 线条绘制 + 提醒圆点弹性落位 + 字标上浮淡入）\n2. 适配 prefers-reduced-motion 减少动态效果与首帧防白屏闪动\n3. 包含更新 404 竞态修复：version.json 随 Release APK 原子发布"
 }

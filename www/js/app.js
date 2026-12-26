@@ -2102,5 +2102,13 @@
     return false;
   };
 
-  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('DOMContentLoaded', function () {
+    const splash = document.getElementById('launch-splash');
+    if (splash) {
+      setTimeout(() => {
+        splash.remove();
+      }, 2150);
+    }
+    init();
+  });
 })();

@@ -9,8 +9,37 @@
   <title>classly</title>
   <meta name="theme-color" content="#f2f2f7" id="meta-theme-color" />
   <link rel="stylesheet" href="css/style.css" />
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('course_reminder_settings_v1');
+        var mode = raw ? (JSON.parse(raw).themeMode || 'auto') : 'auto';
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = mode === 'dark' || (mode === 'auto' && prefersDark);
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
+  <!-- 启动入场动画（约 2 秒，与 classly 极简白底黑标/OLED 黑底白标 Logo 统一） -->
+  <div id="launch-splash" class="launch-splash" aria-hidden="true">
+    <div class="splash-content">
+      <svg class="splash-logo" viewBox="0 0 108 108" width="92" height="92" fill="none">
+        <path
+          class="splash-arc"
+          d="M65.8,39.8 A20.5,20.5 0 1,0 65.8,70.2"
+          stroke="currentColor"
+          stroke-width="7.8"
+          stroke-linecap="round"
+        />
+        <rect class="splash-bar splash-bar-1" x="42.5" y="47.5" width="20" height="6" rx="3" fill="currentColor" />
+        <rect class="splash-bar splash-bar-2" x="42.5" y="56.5" width="20" height="6" rx="3" fill="currentColor" />
+        <circle class="splash-dot" cx="71.5" cy="39.5" r="4.4" fill="currentColor" />
+      </svg>
+      <div class="splash-wordmark">classly</div>
+    </div>
+  </div>
   <div class="app-shell">
     <!-- 顶部标题栏 -->
     <header class="app-header">
@@ -115,7 +144,7 @@
           <div class="ios-list">
             <button type="button" class="ios-row" data-settings-open="settings-page-about">
               <span class="ios-row-title">版本与更新</span>
-              <span class="ios-row-end"><span id="summary-version-val" class="ios-row-value">v14.0</span><span class="ios-chevron">›</span></span>
+              <span class="ios-row-end"><span id="summary-version-val" class="ios-row-value">v15.0</span><span class="ios-chevron">›</span></span>
             </button>
           </div>
         </div>
@@ -401,7 +430,7 @@
             </div>
             <div class="ios-row static">
               <div>
-                <div id="app-version-label" class="ios-row-title">当前版本：v14.0</div>
+                <div id="app-version-label" class="ios-row-title">当前版本：v15.0</div>
                 <div id="update-check-status" class="perm-status" style="margin-bottom:0;">点击右侧检查更新</div>
               </div>
               <button id="btn-check-update" class="btn-outline-sm" type="button">检查更新</button>
