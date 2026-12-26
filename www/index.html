@@ -118,8 +118,17 @@
 
       <!-- 页面 3：设置（Apple iOS 原生分组列表 + 二级子页面） -->
       <section id="view-settings" class="tab-view" aria-label="设置">
-        <!-- 设置一级主页：仅 3 组 6 行，极简克制 -->
+        <!-- 设置一级主页：顶部 iOS 账号卡 + 3 组 6 行，极简克制 -->
         <div id="settings-home" class="settings-home">
+          <button type="button" class="ios-account-card" data-settings-open="settings-page-account">
+            <div id="home-account-avatar" class="account-avatar">c</div>
+            <div class="account-card-text">
+              <div id="home-account-name" class="account-card-name">登录 classly 账号</div>
+              <div id="home-account-sub" class="account-card-sub">开启多设备云端同步</div>
+            </div>
+            <span class="ios-chevron">›</span>
+          </button>
+
           <div class="ios-group-label">提醒与课表</div>
           <div class="ios-list">
             <button type="button" class="ios-row" data-settings-open="settings-page-notify">
@@ -152,8 +161,101 @@
           <div class="ios-list">
             <button type="button" class="ios-row" data-settings-open="settings-page-about">
               <span class="ios-row-title">版本与更新</span>
-              <span class="ios-row-end"><span id="summary-version-val" class="ios-row-value">v17.0</span><span class="ios-chevron">›</span></span>
+              <span class="ios-row-end"><span id="summary-version-val" class="ios-row-value">v18.0</span><span class="ios-chevron">›</span></span>
             </button>
+          </div>
+        </div>
+
+        <!-- 子页 0：账号与云同步 -->
+        <div id="settings-page-account" class="settings-subpage hidden">
+          <div class="subpage-nav">
+            <button type="button" class="subpage-back" data-settings-back>‹ 设置</button>
+            <h2 class="subpage-title">账号与云同步</h2>
+            <span class="subpage-spacer"></span>
+          </div>
+
+          <!-- 云端服务配置（首次填写 Supabase 地址与 Anon Key） -->
+          <details id="supabase-cfg-details" class="raw-ocr-box" style="margin-bottom:14px;">
+            <summary id="supabase-cfg-summary">云端服务配置（Supabase）</summary>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+              <input id="cfg-supabase-url" class="form-control" type="url" placeholder="https://xxxx.supabase.co" />
+              <input id="cfg-supabase-key" class="form-control" type="text" placeholder="Anon Public Key" />
+              <button id="btn-save-supabase-cfg" class="btn-outline-full" type="button">保存云端配置</button>
+            </div>
+          </details>
+
+          <!-- 未登录视图 -->
+          <div id="account-auth-panel" class="card settings-card">
+            <div class="segmented" style="width:100%;display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px;">
+              <button type="button" id="btn-auth-mode-login" class="seg-btn active">登录</button>
+              <button type="button" id="btn-auth-mode-signup" class="seg-btn">注册</button>
+            </div>
+            <form id="account-auth-form">
+              <div class="form-group">
+                <label for="auth-email">邮箱</label>
+                <input id="auth-email" class="form-control" type="email" placeholder="you@example.com" required />
+              </div>
+              <div class="form-group">
+                <label for="auth-password">密码</label>
+                <input id="auth-password" class="form-control" type="password" placeholder="至少 6 位" minlength="6" required />
+              </div>
+              <button id="btn-auth-submit" class="btn-primary-full" type="submit">登录</button>
+              <p id="auth-msg" class="setting-hint" style="margin-top:10px;margin-bottom:0;"></p>
+            </form>
+          </div>
+
+          <!-- 已登录视图 -->
+          <div id="account-profile-panel" class="hidden">
+            <div class="card settings-card">
+              <div class="profile-avatar-row">
+                <div id="profile-avatar-preview" class="account-avatar account-avatar-lg">c</div>
+                <div class="profile-avatar-info">
+                  <div id="profile-email-label" class="setting-label">user@example.com</div>
+                  <div style="display:flex;gap:8px;margin-top:6px;">
+                    <label class="btn-chip file-btn">
+                      更换头像
+                      <input id="input-profile-avatar" type="file" accept="image/*" hidden />
+                    </label>
+                    <button id="btn-clear-avatar" class="btn-chip" type="button">清除</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top:14px;">
+                <label for="profile-nickname">昵称</label>
+                <input id="profile-nickname" class="form-control" type="text" placeholder="例如：小朱" maxlength="24" />
+              </div>
+              <div class="form-group">
+                <label for="profile-school">学校</label>
+                <input id="profile-school" class="form-control" type="text" placeholder="例如：XX 大学" maxlength="40" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="profile-major">专业</label>
+                  <input id="profile-major" class="form-control" type="text" placeholder="软件技术" maxlength="40" />
+                </div>
+                <div class="form-group">
+                  <label for="profile-enroll-year">入学年份</label>
+                  <input id="profile-enroll-year" class="form-control" type="text" placeholder="2025" maxlength="10" />
+                </div>
+              </div>
+              <button id="btn-save-profile" class="btn-primary-full" type="button">保存个人资料</button>
+            </div>
+
+            <div class="ios-group-label">云端同步</div>
+            <div class="card settings-card">
+              <div id="sync-status-hint" class="setting-hint" style="margin-top:0;margin-bottom:10px;">上次同步：尚未同步</div>
+              <div class="test-btn-group" style="margin-top:0;">
+                <button id="btn-cloud-push" class="btn-primary-full" type="button">上传本地数据到云端</button>
+                <button id="btn-cloud-pull" class="btn-outline-full" type="button">从云端拉取覆盖本地</button>
+              </div>
+            </div>
+
+            <div class="ios-list">
+              <button id="btn-account-logout" class="ios-row" type="button" style="justify-content:center;color:var(--red-fill);font-weight:600;">
+                退出登录
+              </button>
+            </div>
           </div>
         </div>
 
@@ -438,7 +540,7 @@
             </div>
             <div class="ios-row static">
               <div>
-                <div id="app-version-label" class="ios-row-title">当前版本：v17.0</div>
+                <div id="app-version-label" class="ios-row-title">当前版本：v18.0</div>
                 <div id="update-check-status" class="perm-status" style="margin-bottom:0;">点击右侧检查更新</div>
               </div>
               <button id="btn-check-update" class="btn-outline-sm" type="button">检查更新</button>
@@ -825,6 +927,7 @@
   <script src="js/timetables.js"></script>
   <script src="js/overlapLayout.js"></script>
   <script src="js/exams.js"></script>
+  <script src="js/account.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
  * 3. 精修周课表网格（日历表头、午休/晚间分区、当前时间线、手势左右滑周与视觉定制）
  */
 (function () {
-  const { CourseStorage, CourseSchedule, CourseNotifications, CourseImageExporter, TimetableManager, CourseOverlapLayout, ClasslyExams } = window;
+  const { CourseStorage, CourseSchedule, CourseNotifications, CourseImageExporter, TimetableManager, CourseOverlapLayout, ClasslyExams, ClasslyAccount } = window;
   const ONBOARDING_KEY = 'course_reminder_onboarding_v2';
 
   let settings = CourseStorage.loadSettings();
@@ -2190,6 +2190,244 @@
     return false;
   };
 
+  // 个人账户与 Supabase 云端同步交互
+  function initAccountUI() {
+    if (!ClasslyAccount) return;
+    let authMode = 'login'; // 'login' | 'signup'
+    let pendingAvatarUrl = '';
+
+    const homeAvatar = document.getElementById('home-account-avatar');
+    const homeName = document.getElementById('home-account-name');
+    const homeSub = document.getElementById('home-account-sub');
+    const cfgDetails = document.getElementById('supabase-cfg-details');
+    const cfgSummary = document.getElementById('supabase-cfg-summary');
+    const cfgUrl = document.getElementById('cfg-supabase-url');
+    const cfgKey = document.getElementById('cfg-supabase-key');
+    const authPanel = document.getElementById('account-auth-panel');
+    const profilePanel = document.getElementById('account-profile-panel');
+    const btnLoginMode = document.getElementById('btn-auth-mode-login');
+    const btnSignupMode = document.getElementById('btn-auth-mode-signup');
+    const btnAuthSubmit = document.getElementById('btn-auth-submit');
+    const authMsg = document.getElementById('auth-msg');
+    const avatarPreview = document.getElementById('profile-avatar-preview');
+    const emailLabel = document.getElementById('profile-email-label');
+    const nickInput = document.getElementById('profile-nickname');
+    const schoolInput = document.getElementById('profile-school');
+    const majorInput = document.getElementById('profile-major');
+    const yearInput = document.getElementById('profile-enroll-year');
+    const syncHint = document.getElementById('sync-status-hint');
+
+    const renderAvatarEl = (node, url, fallbackText) => {
+      if (!node) return;
+      if (url) {
+        node.style.backgroundImage = `url("${url}")`;
+        node.textContent = '';
+      } else {
+        node.style.backgroundImage = 'none';
+        node.textContent = (fallbackText || 'c').slice(0, 1).toUpperCase();
+      }
+    };
+
+    const refreshAccountUI = () => {
+      const cfg = ClasslyAccount.getConfig();
+      const configured = ClasslyAccount.isConfigured();
+      if (cfgUrl) cfgUrl.value = cfg.url;
+      if (cfgKey) cfgKey.value = cfg.anonKey;
+      if (cfgSummary) {
+        cfgSummary.textContent = configured ? '云端服务配置（已连接 Supabase）' : '云端服务配置（请先填写 Supabase）';
+      }
+      if (cfgDetails && !configured) cfgDetails.open = true;
+
+      const session = ClasslyAccount.getSession();
+      const profile = ClasslyAccount.getCachedProfile();
+      const lastSync = ClasslyAccount.getLastSyncTime();
+
+      if (session && session.user) {
+        const email = session.user.email || '';
+        const displayName = profile.nickname || email.split('@')[0] || 'classly 用户';
+        const subText = [profile.school, profile.major].filter(Boolean).join(' · ') || '已登录 · 点击管理资料与云同步';
+        renderAvatarEl(homeAvatar, profile.avatar_url, displayName);
+        if (homeName) homeName.textContent = displayName;
+        if (homeSub) homeSub.textContent = subText;
+
+        authPanel.classList.add('hidden');
+        profilePanel.classList.remove('hidden');
+        if (emailLabel) emailLabel.textContent = email;
+        pendingAvatarUrl = profile.avatar_url || '';
+        renderAvatarEl(avatarPreview, pendingAvatarUrl, displayName);
+        if (nickInput) nickInput.value = profile.nickname || '';
+        if (schoolInput) schoolInput.value = profile.school || '';
+        if (majorInput) majorInput.value = profile.major || '';
+        if (yearInput) yearInput.value = profile.enroll_year || '';
+        if (syncHint) {
+          syncHint.textContent = lastSync
+            ? `上次同步：${new Date(lastSync).toLocaleString('zh-CN', { hour12: false })}`
+            : '上次同步：尚未同步';
+        }
+      } else {
+        renderAvatarEl(homeAvatar, '', 'c');
+        if (homeName) homeName.textContent = '登录 classly 账号';
+        if (homeSub) homeSub.textContent = '开启多设备云端同步';
+        authPanel.classList.remove('hidden');
+        profilePanel.classList.add('hidden');
+      }
+    };
+
+    const setAuthMode = (mode) => {
+      authMode = mode;
+      btnLoginMode.classList.toggle('active', mode === 'login');
+      btnSignupMode.classList.toggle('active', mode === 'signup');
+      btnAuthSubmit.textContent = mode === 'login' ? '登录' : '注册账号';
+      authMsg.textContent = '';
+    };
+    btnLoginMode.addEventListener('click', () => setAuthMode('login'));
+    btnSignupMode.addEventListener('click', () => setAuthMode('signup'));
+
+    document.getElementById('btn-save-supabase-cfg').addEventListener('click', () => {
+      ClasslyAccount.saveConfig(cfgUrl.value, cfgKey.value);
+      refreshAccountUI();
+      if (ClasslyAccount.isConfigured()) {
+        cfgDetails.open = false;
+        showToast('Supabase 配置已保存');
+      } else {
+        showToast('请填写完整的 Project URL 与 Anon Key');
+      }
+    });
+
+    document.getElementById('account-auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pwd = document.getElementById('auth-password').value;
+      btnAuthSubmit.disabled = true;
+      authMsg.textContent = authMode === 'login' ? '正在登录...' : '正在注册...';
+      try {
+        if (authMode === 'login') {
+          await ClasslyAccount.signIn(email, pwd);
+          await ClasslyAccount.fetchProfile().catch(() => {});
+          showToast('登录成功');
+          refreshAccountUI();
+        } else {
+          const res = await ClasslyAccount.signUp(email, pwd);
+          if (res.needVerify) {
+            authMsg.textContent = '注册成功，请前往邮箱点击验证链接后再登录。';
+          } else {
+            await ClasslyAccount.fetchProfile().catch(() => {});
+            showToast('注册并登录成功');
+            refreshAccountUI();
+          }
+        }
+      } catch (err) {
+        authMsg.textContent = err && err.message ? err.message : '操作失败，请重试';
+      } finally {
+        btnAuthSubmit.disabled = false;
+      }
+    });
+
+    document.getElementById('input-profile-avatar').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const size = 160;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const scale = Math.max(size / img.width, size / img.height);
+          const dw = img.width * scale;
+          const dh = img.height * scale;
+          ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+          pendingAvatarUrl = canvas.toDataURL('image/jpeg', 0.78);
+          renderAvatarEl(avatarPreview, pendingAvatarUrl, nickInput.value || 'c');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('btn-clear-avatar').addEventListener('click', () => {
+      pendingAvatarUrl = '';
+      renderAvatarEl(avatarPreview, '', nickInput.value || 'c');
+    });
+
+    document.getElementById('btn-save-profile').addEventListener('click', async () => {
+      try {
+        await ClasslyAccount.upsertProfile({
+          nickname: nickInput.value,
+          school: schoolInput.value,
+          major: majorInput.value,
+          enroll_year: yearInput.value,
+          avatar_url: pendingAvatarUrl,
+        });
+        refreshAccountUI();
+        showToast('个人资料已保存');
+      } catch (err) {
+        showToast(err && err.message ? err.message : '保存失败');
+      }
+    });
+
+    document.getElementById('btn-cloud-push').addEventListener('click', async () => {
+      try {
+        const timetables = TimetableManager ? TimetableManager.snapshotActive(courses, settings, adjustments) : [];
+        const exams = ClasslyExams ? ClasslyExams.loadExams() : [];
+        await ClasslyAccount.pushSyncData({ courses, settings, adjustments, timetables, exams });
+        refreshAccountUI();
+        showToast('已成功上传到云端');
+      } catch (err) {
+        showToast(err && err.message ? err.message : '上传失败');
+      }
+    });
+
+    document.getElementById('btn-cloud-pull').addEventListener('click', async () => {
+      try {
+        const remote = await ClasslyAccount.pullSyncData();
+        if (!remote) {
+          showToast('云端暂无备份数据');
+          return;
+        }
+        if (Array.isArray(remote.timetables_json) && remote.timetables_json.length > 0) {
+          localStorage.setItem('course_reminder_timetables_v1', JSON.stringify(remote.timetables_json));
+        }
+        if (remote.settings_json && typeof remote.settings_json === 'object') {
+          settings = { ...settings, ...remote.settings_json };
+          CourseStorage.saveSettings(settings);
+          applyTheme(settings.themeMode);
+        }
+        if (Array.isArray(remote.courses_json)) {
+          courses = remote.courses_json.map((c) => CourseStorage.normalizeCourse(c, settings.periodTimes));
+          CourseStorage.saveCourses(courses, settings.periodTimes);
+        }
+        if (Array.isArray(remote.adjustments_json)) {
+          adjustments = remote.adjustments_json;
+          CourseStorage.saveAdjustments(adjustments);
+        }
+        if (Array.isArray(remote.exams_json) && ClasslyExams) {
+          ClasslyExams.saveExams(remote.exams_json);
+        }
+        renderPeriodEditor();
+        populateModalPeriodSelects();
+        renderAllViews();
+        await syncNotificationsAndUI(false);
+        refreshAccountUI();
+        showToast('已从云端拉取并同步到本地');
+      } catch (err) {
+        showToast(err && err.message ? err.message : '拉取失败');
+      }
+    });
+
+    document.getElementById('btn-account-logout').addEventListener('click', async () => {
+      await ClasslyAccount.signOut();
+      refreshAccountUI();
+      showToast('已退出登录');
+    });
+
+    refreshAccountUI();
+    if (ClasslyAccount.getSession() && ClasslyAccount.isConfigured()) {
+      ClasslyAccount.fetchProfile().then(refreshAccountUI).catch(() => {});
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     const splash = document.getElementById('launch-splash');
     if (splash) {
@@ -2198,5 +2436,6 @@
       }, 2150);
     }
     init();
+    initAccountUI();
   });
 })();

@@ -2138,6 +2138,84 @@ body {
   background: var(--fill-2);
 }
 
+/* ---------- iOS 设置页顶部账号卡与个人资料页 ---------- */
+.ios-account-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: var(--bg-cell);
+  border: none;
+  border-radius: 18px;
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  box-shadow: var(--card-shadow);
+  text-align: left;
+  cursor: pointer;
+  color: var(--label);
+}
+
+.ios-account-card:active {
+  background: var(--fill-2);
+}
+
+.account-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--label);
+  color: var(--bg);
+  font-size: 20px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.account-avatar-lg {
+  width: 58px;
+  height: 58px;
+  font-size: 24px;
+}
+
+.account-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-card-name {
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-card-sub {
+  font-size: 12.5px;
+  color: var(--label-2);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-avatar-info {
+  flex: 1;
+  min-width: 0;
+}
+
 .hidden {
   display: none !important;
 }
