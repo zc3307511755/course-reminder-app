@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "13.0",
-  "apkName": "course-reminder-v13.0.apk",
-  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v13.0/course-reminder-v13.0.apk",
+  "versionCode": 14,
+  "versionName": "14.0",
+  "apkName": "course-reminder-v14.0.apk",
+  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v14.0/course-reminder-v14.0.apk",
   "mirrorPrefix": "https://gh-proxy.com/",
-  "notes": "1. 应用名统一为小写 classly\n2. 启用全新纯白底 + 纯黑极简矢量 Logo 图标（圆角 c + 双横条课表 + 提醒圆点）\n3. 按照 iOS 原生 Settings 彻底重构「设置」页：主页精简为 3 组 6 行 Inset Grouped List，点击右滑进入独立子页面"
+  "notes": "1. 修复安卓侧滑/返回键在任意界面直接退出 App 的问题\n2. 新增智能逐级返回：优先关闭弹窗与底部详情页，再退出设置子页，再回到「今日」首页，首页 2 秒内双击返回才退出"
 }

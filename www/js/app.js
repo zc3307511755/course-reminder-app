@@ -2060,5 +2060,47 @@
     }, 30 * 1000);
   }
 
+  // 供 Android 系统返回键 / 侧滑返回手势调用：按层级逐级返回，只有首页才交由系统双击退出
+  window.__classlyHandleBack = function () {
+    const modals = [
+      el.updateModal,
+      el.timetableModal,
+      el.importModal,
+      el.importHubModal,
+      el.permModal,
+      el.modal,
+    ];
+    for (const m of modals) {
+      if (m && !m.classList.contains('hidden')) {
+        if (m === el.updateModal && CourseNotifications && typeof CourseNotifications.cancelUpdateDownload === 'function') {
+          CourseNotifications.cancelUpdateDownload();
+        }
+        m.classList.add('hidden');
+        return true;
+      }
+    }
+
+    if (el.detailSheet && !el.detailSheet.classList.contains('hidden')) {
+      closeDetailSheet();
+      return true;
+    }
+
+    const activeSubpage = document.querySelector('.settings-subpage:not(.hidden)');
+    if (activeSubpage) {
+      activeSubpage.classList.add('hidden');
+      const home = document.getElementById('settings-home');
+      if (home) home.classList.remove('hidden');
+      return true;
+    }
+
+    const todayView = document.getElementById('view-today');
+    if (todayView && !todayView.classList.contains('active')) {
+      switchTab('view-today');
+      return true;
+    }
+
+    return false;
+  };
+
   document.addEventListener('DOMContentLoaded', init);
 })();
