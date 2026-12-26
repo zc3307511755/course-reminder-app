@@ -335,13 +335,14 @@
 
   async function checkForUpdate(useMirror) {
     const localVer = await getInstalledVersion();
+    // 优先读取 releases/latest/download/version.json，确保 APK 已上传完成才提示更新（彻底消除 404 竞态）
     const candidates = [
-      'https://zc3307511755.github.io/course-reminder-app/version.json',
+      'https://github.com/zc3307511755/course-reminder-app/releases/latest/download/version.json',
       'https://raw.githubusercontent.com/zc3307511755/course-reminder-app/main/www/version.json',
     ];
     if (useMirror) {
       candidates.unshift(
-        'https://gh-proxy.com/https://raw.githubusercontent.com/zc3307511755/course-reminder-app/main/www/version.json'
+        'https://gh-proxy.com/https://github.com/zc3307511755/course-reminder-app/releases/latest/download/version.json'
       );
     }
 

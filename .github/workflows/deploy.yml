@@ -94,11 +94,13 @@ jobs:
           name: ${{ steps.pkg.outputs.apk_file }}
           path: ${{ steps.pkg.outputs.apk_file }}
 
-      - name: 标签推送时自动发布 GitHub Release
+      - name: 标签推送时自动发布 GitHub Release（同时附上 version.json，避免出现 404 竞态）
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ steps.pkg.outputs.apk_file }}
+          files: |
+            ${{ steps.pkg.outputs.apk_file }}
+            www/version.json
           generate_release_notes: true
 
   deploy-web-preview:
