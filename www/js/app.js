@@ -234,7 +234,7 @@
 
     if (todayCourses.length === 0) {
       el.todayList.innerHTML =
-        '<div class="empty-box">今天暂无课程。你可以切到「周课表」点击空格子加课，或点击「📥 导入课表」。</div>';
+        '<div class="empty-box">今天暂无课程。你可以切到「周课表」点击空格子加课，或点击「导入课表」。</div>';
       return;
     }
 
@@ -442,7 +442,7 @@
 
     if (sorted.length === 0) {
       el.allList.innerHTML =
-        '<div class="empty-box">还没有课程。你可以点击右上角「+ 添加课程」，或点击上方「📥 导入课表」。</div>';
+        '<div class="empty-box">还没有课程。你可以点击右上角「+ 添加课程」，或点击上方「导入课表」。</div>';
       return;
     }
 
@@ -500,7 +500,7 @@
 
     const batchHtml = `
       <div class="period-batch-box">
-        <div class="setting-label">⚡ 一键切换常用高校节次制度</div>
+        <div class="setting-label">一键切换常用高校节次制度</div>
         <div class="week-quick-btns" style="flex-wrap:wrap;margin:4px 0 6px;">
           <button type="button" class="btn-chip ${tp === 4 ? 'btn-outline-sm' : ''}" data-preset-periods="4">4节大课(90分)</button>
           <button type="button" class="btn-chip ${tp === 8 ? 'btn-outline-sm' : ''}" data-preset-periods="8">8节标准(45分)</button>
@@ -1838,6 +1838,10 @@
     const isDark =
       mode === 'dark' || (mode === 'auto' && Boolean(systemDarkQuery && systemDarkQuery.matches));
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    const metaTheme = document.getElementById('meta-theme-color');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#000000' : '#f2f2f7');
+    }
   }
   if (systemDarkQuery && typeof systemDarkQuery.addEventListener === 'function') {
     systemDarkQuery.addEventListener('change', () => {

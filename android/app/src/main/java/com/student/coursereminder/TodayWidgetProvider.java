@@ -113,9 +113,9 @@ public class TodayWidgetProvider extends AppWidgetProvider {
                 int nightMask = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
                 isDark = nightMask == Configuration.UI_MODE_NIGHT_YES;
             }
-            int primaryTextColor = isDark ? 0xFFF1F5F9 : 0xFF0F172A;
-            int mutedTextColor = isDark ? 0xFF94A3B8 : 0xFF64748B;
-            int accentTextColor = isDark ? 0xFF60A5FA : 0xFF2563EB;
+            int primaryTextColor = isDark ? 0xFFFFFFFF : 0xFF000000;
+            int mutedTextColor = isDark ? 0xFFAEAEB2 : 0xFF6C6C70;
+            int accentTextColor = isDark ? 0xFF4CA3FF : 0xFF0062CE;
             views.setInt(R.id.widget_root, "setBackgroundResource", isDark ? R.drawable.widget_card_bg_dark : R.drawable.widget_card_bg);
             views.setTextColor(R.id.widget_date_week, primaryTextColor);
             views.setTextColor(R.id.widget_refresh_btn, accentTextColor);
