@@ -1,6 +1,6 @@
 {
   "appId": "com.student.coursereminder",
-  "appName": "ClassLY",
+  "appName": "classly",
   "webDir": "www",
   "plugins": {
     "LocalNotifications": {

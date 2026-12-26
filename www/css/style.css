@@ -1744,6 +1744,129 @@ body {
   }
 }
 
+/* ---------- Apple iOS 原生 Settings 分组列表与二级子页面 ---------- */
+.ios-group-label {
+  padding: 6px 16px 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--label-2);
+  letter-spacing: 0.01em;
+}
+
+.ios-list {
+  background: var(--bg-cell);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  box-shadow: var(--card-shadow);
+}
+
+.ios-row {
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: transparent;
+  border: none;
+  color: var(--label);
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ios-row.static {
+  cursor: default;
+}
+
+.ios-row:not(.static):active {
+  background: var(--fill-2);
+}
+
+.ios-row + .ios-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.ios-row-title {
+  font-size: 15.5px;
+  font-weight: 400;
+  color: var(--label);
+}
+
+.ios-row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ios-row-value {
+  font-size: 14px;
+  color: var(--label-2);
+}
+
+.ios-chevron {
+  font-size: 18px;
+  line-height: 1;
+  color: var(--label-3);
+  font-weight: 500;
+}
+
+.subpage-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  min-height: 36px;
+}
+
+.subpage-back {
+  border: none;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 15.5px;
+  font-weight: 500;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.subpage-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.subpage-spacer {
+  width: 52px;
+}
+
+.settings-subpage {
+  animation: subpageSlide 0.24s var(--ease-sheet);
+}
+
+@keyframes subpageSlide {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .hidden {
   display: none !important;
 }

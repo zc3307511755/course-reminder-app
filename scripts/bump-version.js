@@ -31,7 +31,9 @@ pkg.version = nextPkgVersion;
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
 
 const htmlText = fs.readFileSync(htmlPath, 'utf8');
-const updatedHtml = htmlText.replace(/当前版本：v[0-9.]+/, `当前版本：v${nextVersionName}`);
+const updatedHtml = htmlText
+  .replace(/当前版本：v[0-9.]+/, `当前版本：v${nextVersionName}`)
+  .replace(/(id="summary-version-val"[^>]*>)v[0-9.]+(<)/, `$1v${nextVersionName}$2`);
 fs.writeFileSync(htmlPath, updatedHtml, 'utf8');
 
 if (fs.existsSync(versionJsonPath)) {

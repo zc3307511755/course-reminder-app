@@ -636,6 +636,15 @@
     el.radiusVal.textContent = String(settings.cardRadius);
     el.opacityVal.textContent = String(settings.cardOpacity);
 
+    const summaryNotify = document.getElementById('summary-notify-val');
+    if (summaryNotify) {
+      summaryNotify.textContent = settings.notificationsEnabled ? '已开启' : '已关闭';
+    }
+    const summaryTheme = document.getElementById('summary-theme-val');
+    if (summaryTheme) {
+      const themeMap = { auto: '跟随系统', light: '浅色', dark: '深色' };
+      summaryTheme.textContent = themeMap[settings.themeMode || 'auto'] || '跟随系统';
+    }
     const currentWeek = CourseSchedule.getWeekNumber(settings.semesterStartDate, new Date());
     el.semesterWeekHint.textContent =
       currentWeek > 0
@@ -1266,7 +1275,33 @@
 
   function bindEvents() {
     document.querySelectorAll('.nav-btn').forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+        if (btn.dataset.tab === 'view-settings') {
+          const home = document.getElementById('settings-home');
+          if (home) home.classList.remove('hidden');
+          document.querySelectorAll('.settings-subpage').forEach((p) => p.classList.add('hidden'));
+        }
+      });
+    });
+
+    // iOS 设置二级子页面导航
+    document.querySelectorAll('[data-settings-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.settingsOpen;
+        const home = document.getElementById('settings-home');
+        if (home) home.classList.add('hidden');
+        document.querySelectorAll('.settings-subpage').forEach((p) => {
+          p.classList.toggle('hidden', p.id !== targetId);
+        });
+      });
+    });
+    document.querySelectorAll('[data-settings-back]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const home = document.getElementById('settings-home');
+        if (home) home.classList.remove('hidden');
+        document.querySelectorAll('.settings-subpage').forEach((p) => p.classList.add('hidden'));
+      });
     });
 
     document.getElementById('btn-open-add').addEventListener('click', () => openCourseModal(null));
