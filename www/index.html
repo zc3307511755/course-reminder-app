@@ -70,8 +70,13 @@
 
         <div class="section-head">
           <h2>今日课程安排</h2>
-          <span id="today-count" class="count-pill">0 节</span>
+          <div class="section-head-actions">
+            <button id="btn-open-exam-modal" class="btn-chip" type="button">+ 考试</button>
+            <span id="today-count" class="count-pill">0 节</span>
+          </div>
         </div>
+
+        <div id="exam-countdown-list" class="exam-list hidden"></div>
 
         <div id="today-course-list" class="course-list"></div>
       </section>
@@ -84,11 +89,14 @@
             <button id="btn-current-week" class="week-title-btn" type="button">第 1 周</button>
             <button id="btn-next-week" class="btn-icon-sm" type="button" aria-label="下一周">›</button>
           </div>
-          <div class="week-actions">
-            <button id="btn-open-timetables" class="btn-chip" type="button">默认课表</button>
-            <button id="btn-export-png" class="btn-chip" type="button">长图</button>
-            <button id="btn-toggle-view-mode" class="btn-chip" type="button">列表</button>
-            <button id="btn-open-import-hub" class="btn-outline-sm" type="button">导入</button>
+          <div class="week-menu-anchor">
+            <button id="btn-week-more" class="btn-icon-sm week-more-btn" type="button" aria-label="更多操作">···</button>
+            <div id="week-more-menu" class="week-popover hidden" role="menu">
+              <button id="btn-open-timetables" class="popover-item" type="button" role="menuitem">切换课表</button>
+              <button id="btn-open-import-hub" class="popover-item" type="button" role="menuitem">导入课表</button>
+              <button id="btn-export-png" class="popover-item" type="button" role="menuitem">导出长图</button>
+              <button id="btn-toggle-view-mode" class="popover-item" type="button" role="menuitem">切换列表</button>
+            </div>
           </div>
         </div>
 
@@ -144,7 +152,7 @@
           <div class="ios-list">
             <button type="button" class="ios-row" data-settings-open="settings-page-about">
               <span class="ios-row-title">版本与更新</span>
-              <span class="ios-row-end"><span id="summary-version-val" class="ios-row-value">v16.0</span><span class="ios-chevron">›</span></span>
+              <span class="ios-row-end"><span id="summary-version-val" class="ios-row-value">v17.0</span><span class="ios-chevron">›</span></span>
             </button>
           </div>
         </div>
@@ -430,7 +438,7 @@
             </div>
             <div class="ios-row static">
               <div>
-                <div id="app-version-label" class="ios-row-title">当前版本：v16.0</div>
+                <div id="app-version-label" class="ios-row-title">当前版本：v17.0</div>
                 <div id="update-check-status" class="perm-status" style="margin-bottom:0;">点击右侧检查更新</div>
               </div>
               <button id="btn-check-update" class="btn-outline-sm" type="button">检查更新</button>
@@ -774,6 +782,36 @@
     </div>
   </div>
 
+  <!-- 添加考试/日程倒计时弹窗 -->
+  <div id="exam-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exam-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="exam-modal-title">添加考试倒计时</h3>
+        <button id="btn-close-exam-modal" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <form id="exam-form">
+        <div class="form-group">
+          <label for="exam-name-input">科目 / 日程名称</label>
+          <input id="exam-name-input" class="form-control" type="text" placeholder="例如：高等数学期末" required maxlength="30" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="exam-date-input">日期</label>
+            <input id="exam-date-input" class="form-control" type="date" required />
+          </div>
+          <div class="form-group">
+            <label for="exam-room-input">地点（选填）</label>
+            <input id="exam-room-input" class="form-control" type="text" placeholder="例如：A302" maxlength="24" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-cancel-exam-modal" class="btn-secondary" type="button">取消</button>
+          <button class="btn-primary" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast（支持撤销删除） -->
   <div id="toast" class="toast hidden">
     <span id="toast-msg"></span>
@@ -785,6 +823,8 @@
   <script src="js/notifications.js"></script>
   <script src="js/exportImage.js"></script>
   <script src="js/timetables.js"></script>
+  <script src="js/overlapLayout.js"></script>
+  <script src="js/exams.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

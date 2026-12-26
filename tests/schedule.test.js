@@ -198,3 +198,20 @@ test('findCourseConflicts 正确检测同星期同周次的时间重叠并忽略
   const selfHits = schedule.findCourseConflicts(existing[0], existing, DEFAULT_PERIODS);
   assert.equal(selfHits.length, 0);
 });
+
+test('computeOverlapLayout 将同一天重叠课程自动分配到并排列', () => {
+  const { computeOverlapLayout } = require('../www/js/overlapLayout.js');
+  const laidOut = computeOverlapLayout([
+    { course: { id: 'a', dayOfWeek: 1 }, startPeriod: 1, endPeriod: 2 },
+    { course: { id: 'b', dayOfWeek: 1 }, startPeriod: 2, endPeriod: 3 },
+    { course: { id: 'c', dayOfWeek: 1 }, startPeriod: 5, endPeriod: 6 },
+  ]);
+  const a = laidOut.find((x) => x.course.id === 'a');
+  const b = laidOut.find((x) => x.course.id === 'b');
+  const c = laidOut.find((x) => x.course.id === 'c');
+  assert.equal(a.colCount, 2);
+  assert.equal(b.colCount, 2);
+  assert.notEqual(a.colIndex, b.colIndex);
+  assert.equal(c.colCount, 1);
+  assert.equal(c.colIndex, 0);
+});

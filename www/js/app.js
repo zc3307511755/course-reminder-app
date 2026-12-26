@@ -5,7 +5,7 @@
  * 3. 精修周课表网格（日历表头、午休/晚间分区、当前时间线、手势左右滑周与视觉定制）
  */
 (function () {
-  const { CourseStorage, CourseSchedule, CourseNotifications, CourseImageExporter, TimetableManager } = window;
+  const { CourseStorage, CourseSchedule, CourseNotifications, CourseImageExporter, TimetableManager, CourseOverlapLayout, ClasslyExams } = window;
   const ONBOARDING_KEY = 'course_reminder_onboarding_v2';
 
   let settings = CourseStorage.loadSettings();
@@ -34,8 +34,16 @@
     todayList: document.getElementById('today-course-list'),
 
     btnCurrentWeek: document.getElementById('btn-current-week'),
+    btnWeekMore: document.getElementById('btn-week-more'),
+    weekMoreMenu: document.getElementById('week-more-menu'),
     btnOpenTimetables: document.getElementById('btn-open-timetables'),
     btnExportPng: document.getElementById('btn-export-png'),
+    examCountdownList: document.getElementById('exam-countdown-list'),
+    examModal: document.getElementById('exam-modal'),
+    examForm: document.getElementById('exam-form'),
+    examNameInput: document.getElementById('exam-name-input'),
+    examDateInput: document.getElementById('exam-date-input'),
+    examRoomInput: document.getElementById('exam-room-input'),
     timetableModal: document.getElementById('timetable-modal'),
     timetableList: document.getElementById('timetable-list'),
     newTimetableName: document.getElementById('new-timetable-name'),
@@ -196,24 +204,20 @@
         : `style="border-left-color:${escapeHtml(course.color || '#2563EB')}"`;
 
     return `
-      <article class="course-card ${statusClass}" ${borderStyle} data-id="${escapeHtml(course.id)}">
+      <article class="course-card ${statusClass}" ${borderStyle} data-card-detail="${escapeHtml(course.id)}">
         <div class="course-main">
           <div class="course-top-row">
             <span class="course-name">${escapeHtml(course.name)}</span>
             ${tagHtml}
           </div>
           <div class="course-meta">
-            <span>🕒 ${escapeHtml(resolved.startTime)} - ${escapeHtml(resolved.endTime)}${escapeHtml(periodLabel)}</span>
-            <span>📍 ${escapeHtml(course.room)}</span>
+            <span>${escapeHtml(resolved.startTime)} - ${escapeHtml(resolved.endTime)}${escapeHtml(periodLabel)}</span>
+            <span>${escapeHtml(course.room)}</span>
             ${teacherHtml}
             ${remindBadgeHtml}
-            <span>📅 ${escapeHtml(CourseSchedule.formatCourseWeeksText(course))}</span>
           </div>
         </div>
-        <div class="course-actions">
-          <button class="btn-chip" data-action="edit" data-id="${escapeHtml(course.id)}" type="button">编辑</button>
-          <button class="btn-chip danger" data-action="delete" data-id="${escapeHtml(course.id)}" type="button">删除</button>
-        </div>
+        <span class="course-chevron" aria-hidden="true">›</span>
       </article>
     `;
   }
@@ -236,6 +240,9 @@
     el.heroTitle.textContent = hero.title;
     el.heroDesc.textContent = hero.desc;
     el.todayCount.textContent = `${todayCourses.length} 节`;
+    if (ClasslyExams) {
+      ClasslyExams.renderExamsSection(el.examCountdownList, now);
+    }
 
     if (todayCourses.length === 0) {
       el.todayList.innerHTML =
@@ -279,7 +286,7 @@
     const activePeriods = getActivePeriodTimes();
 
     if (el.btnOpenTimetables && TimetableManager) {
-      el.btnOpenTimetables.textContent = TimetableManager.getActiveName(courses, settings, adjustments);
+      el.btnOpenTimetables.textContent = `切换课表（${TimetableManager.getActiveName(courses, settings, adjustments)}）`;
     }
     el.btnCurrentWeek.textContent =
       viewingWeek === realWeek ? `第 ${viewingWeek} 周（本周）` : `第 ${viewingWeek} 周（点回本周）`;
@@ -380,28 +387,32 @@
       }
     }
 
-    const renderBlock = ({ course, startPeriod, endPeriod, isActive, isOngoing }) => {
+    const renderBlock = ({ course, startPeriod, endPeriod, isActive, isOngoing, colIndex = 0, colCount = 1 }) => {
       const col = Number(course.dayOfWeek) + 1;
       const rowStart = periodToGridRow(startPeriod, layoutMeta);
       const rowEnd = periodToGridRow(endPeriod, layoutMeta) + 1;
       const radius = settings.cardRadius || 10;
       const opacity = isActive ? (settings.cardOpacity || 95) / 100 : 0.42;
-      const bg = course.color || '#2563EB';
+      const bg = course.color || '#007aff';
       const titlePrefix = isActive ? '' : '[非本周] ';
       const teacherHtml =
-        settings.showGridTeacher && course.teacher
+        settings.showGridTeacher && course.teacher && colCount === 1
           ? `<div class="grid-course-teacher">${escapeHtml(course.teacher)}</div>`
           : '';
       const timeHint =
-        totalP <= 4
+        totalP <= 4 && colCount === 1
           ? `<div class="grid-course-teacher">${escapeHtml(CourseSchedule.resolveCourseTimes(course, activePeriods).startTime + '-' + CourseSchedule.resolveCourseTimes(course, activePeriods).endTime)}</div>`
+          : '';
+      const sideBySideStyle =
+        colCount > 1
+          ? `width:calc(${(100 / colCount).toFixed(2)}% - 1.5px);margin-left:calc(${((colIndex * 100) / colCount).toFixed(2)}% + ${colIndex > 0 ? 1.5 : 0}px);`
           : '';
 
       fragments.push(`
         <div
           class="grid-course-block ${isActive ? '' : 'is-other-week'} ${isOngoing ? 'is-ongoing-cell' : ''}"
           data-course-id="${escapeHtml(course.id)}"
-          style="grid-column:${col};grid-row:${rowStart} / ${rowEnd};background-color:${escapeHtml(bg)};border-radius:${radius}px;opacity:${opacity};"
+          style="grid-column:${col};grid-row:${rowStart} / ${rowEnd};background-color:${escapeHtml(bg)};border-radius:${radius}px;opacity:${opacity};${sideBySideStyle}"
         >
           <div class="grid-course-title">${escapeHtml(titlePrefix + course.name)}</div>
           <div class="grid-course-room">@${escapeHtml(course.room)}</div>
@@ -418,7 +429,11 @@
       }
       if (!conflict) renderBlock(blk);
     }
-    for (const blk of activeBlocks) {
+    const laidOutActive =
+      CourseOverlapLayout && typeof CourseOverlapLayout.computeOverlapLayout === 'function'
+        ? CourseOverlapLayout.computeOverlapLayout(activeBlocks)
+        : activeBlocks;
+    for (const blk of laidOutActive) {
       renderBlock(blk);
     }
 
@@ -1048,16 +1063,22 @@
 
   async function handleCourseAction(event) {
     const btn = event.target.closest('button[data-action]');
-    if (!btn) return;
-    const id = btn.dataset.id;
-    const action = btn.dataset.action;
-    const target = courses.find((c) => c.id === id);
-    if (!target) return;
+    if (btn) {
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      const target = courses.find((c) => c.id === id);
+      if (!target) return;
 
-    if (action === 'edit') {
-      openCourseModal(target);
-    } else if (action === 'delete') {
-      await deleteCourseById(id);
+      if (action === 'edit') {
+        openCourseModal(target);
+      } else if (action === 'delete') {
+        await deleteCourseById(id);
+      }
+      return;
+    }
+    const card = event.target.closest('[data-card-detail]');
+    if (card) {
+      openDetailSheet(card.dataset.cardDetail);
     }
   }
 
@@ -1446,11 +1467,73 @@
       });
     }
 
+    // 周课表「···」更多菜单
+    const closeWeekMenu = () => {
+      if (el.weekMoreMenu) el.weekMoreMenu.classList.add('hidden');
+    };
+    if (el.btnWeekMore && el.weekMoreMenu) {
+      el.btnWeekMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        el.weekMoreMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!el.weekMoreMenu.classList.contains('hidden') && !e.target.closest('.week-menu-anchor')) {
+          closeWeekMenu();
+        }
+      });
+      el.weekMoreMenu.addEventListener('click', () => {
+        closeWeekMenu();
+      });
+    }
+
+    // 考试倒计时交互
+    const openExamBtn = document.getElementById('btn-open-exam-modal');
+    if (openExamBtn && el.examModal) {
+      openExamBtn.addEventListener('click', () => {
+        el.examNameInput.value = '';
+        el.examRoomInput.value = '';
+        el.examDateInput.value = CourseSchedule.formatIsoDate(new Date());
+        el.examModal.classList.remove('hidden');
+        el.examNameInput.focus();
+      });
+    }
+    const closeExamModal = () => {
+      if (el.examModal) el.examModal.classList.add('hidden');
+    };
+    const closeExamBtn = document.getElementById('btn-close-exam-modal');
+    const cancelExamBtn = document.getElementById('btn-cancel-exam-modal');
+    if (closeExamBtn) closeExamBtn.addEventListener('click', closeExamModal);
+    if (cancelExamBtn) cancelExamBtn.addEventListener('click', closeExamModal);
+    if (el.examForm && ClasslyExams) {
+      el.examForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const created = ClasslyExams.addExam(
+          el.examNameInput.value,
+          el.examDateInput.value,
+          el.examRoomInput.value
+        );
+        if (created) {
+          closeExamModal();
+          ClasslyExams.renderExamsSection(el.examCountdownList, new Date());
+          showToast(`已添加「${created.name}」倒计时`);
+        }
+      });
+    }
+    if (el.examCountdownList && ClasslyExams) {
+      el.examCountdownList.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-exam-del]');
+        if (!delBtn) return;
+        ClasslyExams.removeExam(delBtn.dataset.examDel);
+        ClasslyExams.renderExamsSection(el.examCountdownList, new Date());
+        showToast('已删除考试倒计时');
+      });
+    }
+
     el.btnToggleViewMode.addEventListener('click', () => {
       allTabMode = allTabMode === 'grid' ? 'list' : 'grid';
       el.weekGridWrapper.classList.toggle('hidden', allTabMode !== 'grid');
       el.allListWrapper.classList.toggle('hidden', allTabMode !== 'list');
-      el.btnToggleViewMode.textContent = allTabMode === 'grid' ? '网格' : '列表';
+      el.btnToggleViewMode.textContent = allTabMode === 'grid' ? '切换列表' : '切换网格';
     });
 
     let swipeStartX = 0;
@@ -2064,12 +2147,17 @@
   window.__classlyHandleBack = function () {
     const modals = [
       el.updateModal,
+      el.examModal,
       el.timetableModal,
       el.importModal,
       el.importHubModal,
       el.permModal,
       el.modal,
     ];
+    if (el.weekMoreMenu && !el.weekMoreMenu.classList.contains('hidden')) {
+      el.weekMoreMenu.classList.add('hidden');
+      return true;
+    }
     for (const m of modals) {
       if (m && !m.classList.contains('hidden')) {
         if (m === el.updateModal && CourseNotifications && typeof CourseNotifications.cancelUpdateDownload === 'function') {

@@ -1995,6 +1995,149 @@ body {
   }
 }
 
+/* ---------- 今日极简卡片、考试倒计时与周课表「···」菜单 ---------- */
+.section-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.course-card {
+  cursor: pointer;
+}
+
+.course-chevron {
+  font-size: 18px;
+  color: var(--label-3);
+  line-height: 1;
+  flex-shrink: 0;
+  padding-left: 4px;
+}
+
+.exam-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.exam-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-cell);
+  border: 0.5px solid var(--separator);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.exam-card.is-urgent {
+  border-color: rgba(255, 59, 48, 0.45);
+  background: var(--red-soft);
+}
+
+.exam-info {
+  min-width: 0;
+}
+
+.exam-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label);
+}
+
+.exam-meta {
+  font-size: 11.5px;
+  color: var(--label-2);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.exam-days {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-card.is-urgent .exam-days {
+  color: var(--red-fill);
+  background: rgba(255, 59, 48, 0.14);
+}
+
+.exam-del-btn {
+  border: none;
+  background: var(--fill-2);
+  color: var(--label-2);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.week-menu-anchor {
+  position: relative;
+}
+
+.week-more-btn {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  width: 36px;
+}
+
+.week-popover {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  min-width: 148px;
+  background: var(--bg-cell);
+  border: 0.5px solid var(--separator);
+  border-radius: 16px;
+  padding: 5px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.18);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: modalPop 0.16s var(--ease-sheet);
+}
+
+.popover-item {
+  border: none;
+  background: transparent;
+  color: var(--label);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.popover-item:active {
+  background: var(--fill-2);
+}
+
 .hidden {
   display: none !important;
 }

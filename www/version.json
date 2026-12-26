@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "16.0",
-  "apkName": "course-reminder-v16.0.apk",
-  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v16.0/course-reminder-v16.0.apk",
+  "versionCode": 17,
+  "versionName": "17.0",
+  "apkName": "course-reminder-v17.0.apk",
+  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v17.0/course-reminder-v17.0.apk",
   "mirrorPrefix": "https://gh-proxy.com/",
-  "notes": "1. 更新检查彻底改为仅读取 Release 原子发布的 version.json，杜绝构建窗口期 404\n2. 调整 CI 上传顺序：确保 APK 上传完成后再附加 version.json"
+  "notes": "1. 周课表顶栏极简瘦身：将「切换课表/导入/长图/切换视图」收进右上角「···」弹出菜单\n2. 今日卡片极简抛光：移除内联编辑/删除按钮，点击卡片弹出详情 Sheet；新增独立「考试倒计时」卡片模块（exams.js）\n3. 冲突课程并排显示：新增 overlapLayout.js，重叠课程自动平分列宽不再遮挡"
 }
