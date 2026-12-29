@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -165,6 +166,13 @@ public class AppUpdatePlugin extends Plugin {
                     return;
                 }
 
+                // 覆盖安装前校验签名是否一致，避免系统安装器模糊报错
+                if (!hasMatchingSignature(context, apkFile.getAbsolutePath())) {
+                    apkFile.delete();
+                    call.reject("新版本签名与当前安装版本不一致，无法直接覆盖安装。请先卸载旧版或使用同签名正式包。");
+                    return;
+                }
+
                 Uri apkUri = FileProvider.getUriForFile(
                     context,
                     context.getPackageName() + ".fileprovider",
@@ -185,5 +193,33 @@ public class AppUpdatePlugin extends Plugin {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    @SuppressWarnings("deprecation")
+    private boolean hasMatchingSignature(Context context, String apkPath) {
+        try {
+            PackageManager pm = context.getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? PackageManager.GET_SIGNING_CERTIFICATES
+                : PackageManager.GET_SIGNATURES;
+
+            PackageInfo installed = pm.getPackageInfo(context.getPackageName(), flags);
+            PackageInfo archive = pm.getPackageArchiveInfo(apkPath, flags);
+            if (installed == null || archive == null) return true;
+
+            Signature[] installedSigs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && installed.signingInfo != null
+                ? installed.signingInfo.getApkContentsSigners()
+                : installed.signatures;
+            Signature[] archiveSigs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && archive.signingInfo != null
+                ? archive.signingInfo.getApkContentsSigners()
+                : archive.signatures;
+
+            if (installedSigs == null || archiveSigs == null || installedSigs.length == 0 || archiveSigs.length == 0) {
+                return true;
+            }
+            return installedSigs[0].equals(archiveSigs[0]);
+        } catch (Exception ignored) {
+            return true;
+        }
     }
 }

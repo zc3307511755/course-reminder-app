@@ -55,7 +55,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > android/app/course-reminder-release.jks
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \n\r\t' | base64 -d > android/app/course-reminder-release.jks
             echo "has_keystore=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_keystore=false" >> "$GITHUB_OUTPUT"
