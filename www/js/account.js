@@ -10,9 +10,9 @@
   const PROFILE_CACHE_KEY = 'classly_profile_cache_v1';
   const LAST_SYNC_KEY = 'classly_last_sync_at_v1';
 
-  // 若想把项目地址和公开 Anon Key 直接打包进 APK，可填在这里
-  const DEFAULT_SUPABASE_URL = '';
-  const DEFAULT_SUPABASE_ANON_KEY = '';
+  // 已内置专属 Supabase 项目（classly，ap-southeast-1）公开连接信息（受 RLS 行级安全策略保护）
+  const DEFAULT_SUPABASE_URL = 'https://ixskecgbmjrehsprmjpw.supabase.co';
+  const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_TvWrVnZGHj11Yg2pHUuEiw_2dwjLQw_';
 
   function safeJson(raw, fallback) {
     if (!raw) return fallback;

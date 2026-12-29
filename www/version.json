@@ -1,8 +1,8 @@
 {
-  "versionCode": 18,
-  "versionName": "18.0",
-  "apkName": "course-reminder-v18.0.apk",
-  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v18.0/course-reminder-v18.0.apk",
+  "versionCode": 19,
+  "versionName": "19.0",
+  "apkName": "course-reminder-v19.0.apk",
+  "downloadUrl": "https://github.com/zc3307511755/course-reminder-app/releases/download/v19.0/course-reminder-v19.0.apk",
   "mirrorPrefix": "https://gh-proxy.com/",
-  "notes": "1. 新增个人账户与多设备云同步系统（基于 Supabase 免费云服务，零外部依赖 REST 客户端）\n2. 设置主页顶部新增 iOS 风格个人账号卡片，支持邮箱+密码注册/登录/退出\n3. 支持个人资料（头像、昵称、学校、专业、入学年份）及课表/多课表/作息表/调休/考试倒计时一键云端上传与拉取\n4. 随仓库附带 supabase/schema.sql 建表与 RLS 安全策略脚本"
+  "notes": "1. 已完成专属 Supabase 云端项目（classly，ap-southeast-1）自动建表与 RLS 行级安全策略部署\n2. 内置公开连接信息到安装包，打开 App 即可直接注册/登录并使用多设备云同步，无需手动填写配置"
 }
